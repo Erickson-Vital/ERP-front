@@ -1,7 +1,77 @@
+<!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
+<div class="card">
+  <div class="card-header header-wrap">
+    <h2>🔍 Filtros de Pesquisa — Pedidos de Venda</h2>
+    <div class="topo-acoes">
+      <div class="export-group">
+        <span class="export-label">Exportar Lista:</span>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarLista('excel')">📊 Excel</button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarLista('csv')">📄 CSV</button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarLista('pdf')">📑 PDF</button>
+      </div>
+      <button type="button" class="btn" (click)="novoPedido()">+ Adicionar Novo Pedido</button>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Buscar (Nº Pedido, Pedido Cliente, Cliente, Produto)</label>
+      <input
+        [(ngModel)]="filtroTexto"
+        (keyup.enter)="aplicarFiltro()"
+        placeholder="Digite para pesquisar..."
+      />
+    </div>
+
+    <div class="form-group">
+      <label>Tipo de Operação</label>
+      <select [(ngModel)]="filtroTipoOperacao">
+        <option value="">Todas as operações</option>
+        @for (op of tiposOperacao; track op.id) {
+          <option [value]="op.id">{{ op.nome }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Vendedor</label>
+      <select [(ngModel)]="filtroVendedor">
+        <option value="">Todos os vendedores</option>
+        @for (v of vendedores; track v.id) {
+          <option [value]="v.id">{{ v.nome }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Status</label>
+      <select [(ngModel)]="filtroStatus">
+        <option [ngValue]="0">Todos os status</option>
+        <option [ngValue]="2">Aberto</option>
+        <option [ngValue]="3">Faturado</option>
+        <option [ngValue]="5">Cancelado</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn" (click)="aplicarFiltro()">🔍 Filtrar</button>
+    <button type="button" class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+  </div>
+</div>
+
+<!-- 2º CARD: TABELA DE CONSULTA DE PEDIDOS DE VENDA -->
 <div class="card">
   <div class="card-header">
-    <h2>Pedidos de Venda</h2>
-    <button class="btn" (click)="novo()">➕ Novo Pedido</button>
+    <h2>Pedidos de Venda ({{ filtrados.length }})</h2>
+    <div class="filtros">
+      <select [(ngModel)]="tamanho" (ngModelChange)="onTamanhoChange()">
+        <option [ngValue]="10">10 / pág.</option>
+        <option [ngValue]="25">25 / pág.</option>
+        <option [ngValue]="50">50 / pág.</option>
+        <option [ngValue]="100">100 / pág.</option>
+      </select>
+    </div>
   </div>
 
   @if (error) {
@@ -11,203 +81,155 @@
     <div class="alert alert-success">{{ sucesso }}</div>
   }
 
-  @if (painel) {
-    <div class="panel">
-      <h3>Novo Pedido de Venda</h3>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Cliente *</label>
-          <select [(ngModel)]="clienteId">
-            <option value="">— Selecione —</option>
-            @for (c of clientes; track c) {
-              <option [value]="c.id">{{ c.nome }}</option>
-            }
-          </select>
-        </div>
-      </div>
-      <h4>Itens</h4>
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Produto</th>
-            <th>Qtd</th>
-            <th>Preço Unit.</th>
-            <th>Desconto</th>
-            <th>Subtotal</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of itens; track item; let i = $index) {
-            <tr [class.linha-falta]="faltaNaLinha(item)">
-              <td>
-                <select [(ngModel)]="item.produtoId" (change)="onProdutoChange(item)">
-                  <option value="">— Selecione —</option>
-                  @for (p of produtos; track p) {
-                    <option [value]="p.id">
-                      {{ p.codigo }} - {{ p.descricao }}{{ p.tipo === 4 ? ' (KIT)' : '' }}
-                    </option>
-                  }
-                </select>
-                <!-- Produto simples: estoque direto -->
-                @if (item.produtoId && !ehKit(item.produtoId)) {
-                  <small class="estoque-info"
-                    [class.estoque-falta]="faltaNaLinha(item)">
-                    Estoque: {{ disponivel(item.produtoId) | number:'1.0-2' }}
-                  </small>
-                }
-                <!-- Kit: estoque calculado pelos componentes -->
-                @if (item.produtoId && ehKit(item.produtoId)) {
-                  <small class="estoque-info estoque-kit">
-                    🧩 Kit — composto por:
-                    @for (c of (verificacaoDe(item.produtoId)?.componentes ?? []); track c; let last = $last) {
-                      <span>
-                        {{ c.descricao }} (tem {{ c.quantidadeDisponivel | number:'1.0-2' }})
-                        @if (!c.suficiente) {
-                          <span class="falta">✗</span>
-                        }
-                        @if (c.suficiente) {
-                          <span class="ok">✔</span>
-                          }@if (!last) {
-                          <span> · </span>
-                        }
-                      </span>
-                    }
-                  </small>
-                }
-              </td>
-              <td><input type="number" step="0.01" [(ngModel)]="item.quantidade" (change)="verificar()" style="width:90px" /></td>
-              <td><input type="number" step="0.01" [(ngModel)]="item.precoUnitario" style="width:110px" /></td>
-              <td><input type="number" step="0.01" [(ngModel)]="item.desconto" style="width:90px" /></td>
-              <td>{{ subtotal(item) | currency:'BRL' }}</td>
-              <td><button class="btn btn-sm btn-danger" (click)="removerItem(i)">✕</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <!-- ALERTA DE ESTOQUE INSUFICIENTE -->
-      @if (temFaltaEstoque || temFaltaVerificacao()) {
-        <div class="alerta-estoque">
-          <strong>⚠️ Atenção: quantidade insuficiente no estoque</strong>
-          <ul>
-            @for (v of verificacao; track v) {
-              <li [class.v-ok]="v.suficiente">
-                @if (!v.ehKit) {
-                  <strong>{{ v.produtoDescricao }}</strong>:
-                  solicitado {{ v.quantidadeSolicitada | number:'1.0-2' }} /
-                  disponível {{ v.quantidadeDisponivel | number:'1.0-2' }}
-                  @if (!v.suficiente) {
-                    <span class="falta">(faltam {{ (v.quantidadeSolicitada - v.quantidadeDisponivel) | number:'1.0-2' }})</span>
-                  }
-                  @if (v.suficiente) {
-                    <span class="ok">✔</span>
-                  }
-                }
-                @if (v.ehKit) {
-                  <strong>Kit: {{ v.produtoDescricao }}</strong>
-                  ({{ v.quantidadeSolicitada | number:'1.0-2' }} un.)
-                  <ul class="sub-componentes">
-                    @for (c of v.componentes; track c) {
-                      <li [class.v-ok]="c.suficiente">
-                        {{ c.descricao }} — necessário {{ c.quantidadeNecessaria | number:'1.0-2' }} /
-                        disponível {{ c.quantidadeDisponivel | number:'1.0-2' }}
-                        @if (!c.suficiente) {
-                          <span class="falta">✗ falta {{ (c.quantidadeNecessaria - c.quantidadeDisponivel) | number:'1.0-2' }}</span>
-                        }
-                        @if (c.suficiente) {
-                          <span class="ok">✔</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-              </li>
-            }
-          </ul>
-          <p>Você pode salvar o pedido, mas ele não poderá ser faturado até que o estoque seja reposto.</p>
-        </div>
-      }
-      <div class="form-actions">
-        <button class="btn btn-secondary btn-sm" (click)="adicionarItem()">➕ Adicionar Item</button>
-        <button class="btn btn-secondary btn-sm" (click)="verificar()">🔄 Verificar Estoque</button>
-        <strong class="total">Total: {{ total() | currency:'BRL' }}</strong>
-      </div>
-      <div class="form-actions">
-        <button class="btn" (click)="salvar()">💾 Salvar Pedido</button>
-        <button class="btn btn-secondary" (click)="painel = false">Cancelar</button>
-      </div>
-    </div>
+  @if (loading) {
+    <div class="empty">Carregando pedidos de venda...</div>
   }
-</div>
+  @if (!loading && filtrados.length === 0) {
+    <div class="empty">Nenhum pedido de venda encontrado com os filtros aplicados.</div>
+  }
 
-<div class="card">
-  <div class="card-header">
-    <h2>Lista de Pedidos ({{ filtrados.length }})</h2>
-    <div class="filtros">
-      <input class="filtro-input" [(ngModel)]="filtro" (ngModelChange)="onFiltro()"
-        placeholder="🔍 Buscar por número ou cliente..." />
-        <select [(ngModel)]="filtroStatus" (ngModelChange)="onFiltro()">
-          <option [ngValue]="0">Todos os status</option>
-          <option [ngValue]="1">Rascunho</option>
-          <option [ngValue]="2">Aberto</option>
-          <option [ngValue]="3">Faturado</option>
-          <option [ngValue]="5">Cancelado</option>
-        </select>
-        <select [(ngModel)]="tamanho" (ngModelChange)="onFiltro()">
-          <option [ngValue]="10">10 / pág.</option>
-          <option [ngValue]="25">25 / pág.</option>
-          <option [ngValue]="50">50 / pág.</option>
-          <option [ngValue]="100">100 / pág.</option>
-        </select>
-      </div>
-    </div>
-
-    @if (loading) {
-      <div class="empty">Carregando...</div>
-    }
-    @if (!loading && filtrados.length === 0) {
-      <div class="empty">Nenhum pedido encontrado.</div>
-    }
-
-    @if (!loading && filtrados.length > 0) {
+  @if (!loading && filtrados.length > 0) {
+    <div class="tabela-scroll">
       <table class="table">
         <thead>
           <tr>
-            <th>Número</th>
+            <th>Nº Pedido</th>
+            <th>Emissão</th>
+            <th>Filial</th>
             <th>Cliente</th>
-            <th>Data</th>
-            <th>Total</th>
+            <th>Operação</th>
+            <th>Forma Pagto</th>
+            <th>Itens</th>
+            <th>Valor Total</th>
             <th>Status</th>
             <th>Ações</th>
           </tr>
         </thead>
         <tbody>
-          @for (p of paginados; track p) {
-            <tr>
-              <td><strong>{{ p.numero }}</strong></td>
-              <td>{{ p.clienteNome || '—' }}</td>
-              <td>{{ p.dataEmissao | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ p.totalLiquido | currency:'BRL' }}</td>
-              <td><span class="badge" [ngClass]="statusClass(p.status)">{{ statusLabel(p.status) }}</span></td>
-              <td class="actions">
-                @if (p.status !== 3 && p.status !== 5) {
-                  <button class="btn btn-sm btn-success" (click)="faturar(p)">Faturar</button>
+          @for (p of paginados; track p.id) {
+            <tr [class.linha-cancelada]="p.status === 5">
+              <td>
+                <strong>{{ p.numero }}</strong>
+                @if (p.pedidoCliente) {
+                  <div class="sub-info">OC Cliente: {{ p.pedidoCliente }}</div>
                 }
+              </td>
+              <td>{{ p.dataEmissao | date:'dd/MM/yyyy' }}</td>
+              <td>{{ p.filialNome || '—' }}</td>
+              <td>
+                <strong>{{ p.clienteNome || '—' }}</strong>
+                @if (p.clienteCodigo) {
+                  <div class="sub-info">Cód.: {{ p.clienteCodigo }}</div>
+                }
+              </td>
+              <td>
+                @if (p.tipoOperacaoNome) {
+                  <span class="badge badge-gray">{{ p.tipoOperacaoNome }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ p.formaPagamento || '—' }}</td>
+              <td>{{ p.itens.length }} item(ns)</td>
+              <td><strong>{{ p.totalLiquido | currency:'BRL' }}</strong></td>
+              <td>
+                <span class="badge" [ngClass]="statusClass(p.status)">
+                  {{ statusLabel(p.status) }}
+                </span>
+              </td>
+              <td class="actions acoes-pv">
+                <button type="button" class="btn btn-sm btn-secondary" (click)="visualizar(p)" title="Visualizar Pedido">
+                  Visualizar
+                </button>
+
                 @if (p.status !== 3 && p.status !== 5) {
-                  <button class="btn btn-sm btn-danger" (click)="cancelar(p)">Cancelar</button>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="alterar(p)" title="Alterar Pedido">
+                    Alterar
+                  </button>
+                }
+
+                <button type="button" class="btn btn-sm btn-secondary" (click)="duplicar(p)" title="Duplicar Pedido">
+                  Duplicar
+                </button>
+
+                <button type="button" class="btn btn-sm btn-secondary" (click)="abrirHistorico(p)" title="Histórico de Alterações">
+                  Histórico
+                </button>
+
+                <div class="export-inline-wrapper">
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="alternarMenuExport(p.id)">
+                    Exportar ▾
+                  </button>
+                  @if (pedidoMenuExportId === p.id) {
+                    <div class="export-dropdown">
+                      <button type="button" (click)="exportarIndividual(p, 'excel')">📊 Excel (.xls)</button>
+                      <button type="button" (click)="exportarIndividual(p, 'csv')">📄 CSV (.csv)</button>
+                      <button type="button" (click)="exportarIndividual(p, 'pdf')">📑 PDF (.pdf)</button>
+                    </div>
+                  }
+                </div>
+
+                @if (p.status !== 3 && p.status !== 5) {
+                  <button type="button" class="btn btn-sm btn-success" (click)="faturar(p)">
+                    Faturar
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" (click)="cancelar(p)">
+                    Cancelar
+                  </button>
                 }
               </td>
             </tr>
           }
         </tbody>
       </table>
-    }
+    </div>
+  }
 
-    @if (!loading && totalPaginas > 1) {
-      <div class="paginacao">
-        <button class="btn btn-sm btn-secondary" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">‹ Anterior</button>
-        <span>Página {{ pagina }} de {{ totalPaginas }}</span>
-        <button class="btn btn-sm btn-secondary" [disabled]="pagina >= totalPaginas" (click)="irPagina(pagina + 1)">Próxima ›</button>
+  @if (!loading && totalPaginas > 1) {
+    <div class="paginacao">
+      <button class="btn btn-sm btn-secondary" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">‹ Anterior</button>
+      <span>Página {{ pagina }} de {{ totalPaginas }}</span>
+      <button class="btn btn-sm btn-secondary" [disabled]="pagina >= totalPaginas" (click)="irPagina(pagina + 1)">Próxima ›</button>
+    </div>
+  }
+</div>
+
+<!-- =================================================================== -->
+<!-- MODAL DE HISTÓRICO DE ALTERAÇÕES NA VENDA                           -->
+<!-- =================================================================== -->
+@if (modalHistoricoAberto && pedidoHistoricoSelecionado) {
+  <div class="modal-backdrop" (click)="fecharHistorico()">
+    <div class="modal-box modal-historico" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>📜 Histórico de Alterações — {{ pedidoHistoricoSelecionado.numero }}</h3>
+        <button type="button" class="btn-close" (click)="fecharHistorico()">✕</button>
       </div>
-    }
+
+      <div class="modal-body">
+        @if (carregandoHistorico) {
+          <div class="empty">Carregando histórico...</div>
+        } @else if (historicosModal.length === 0) {
+          <div class="empty">Nenhum registro de histórico encontrado para este pedido.</div>
+        } @else {
+          <ul class="timeline-lista">
+            @for (h of historicosModal; track h.id) {
+              <li class="timeline-item">
+                <div class="timeline-topo">
+                  <span class="badge badge-blue">{{ h.acao }}</span>
+                  <span class="timeline-meta">
+                    Por <strong>{{ h.usuarioNome || 'Sistema' }}</strong> em {{ h.dataAlteracao | date:'dd/MM/yyyy HH:mm' }}
+                  </span>
+                </div>
+                <div class="timeline-detalhes">{{ h.detalhes }}</div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="fecharHistorico()">Fechar</button>
+      </div>
+    </div>
   </div>
+}

@@ -1,227 +1,254 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
-import { PedidoVenda, ItemPedido, Produto, Cliente, EstoqueProduto, VerificacaoEstoque } from '../../core/models';
-import { filtrarPor, paginar, totalPaginas } from '../../core/paginacao';
+import { PedidoVenda, PedidoVendaHistorico, OpcaoCategoria } from '../../core/models';
+import { paginar, totalPaginas, normalizar } from '../../core/paginacao';
+import {
+  exportarListaPedidosCsv,
+  exportarListaPedidosExcel,
+  exportarListaPedidosPdf,
+  exportarPedidoIndividualCsv,
+  exportarPedidoIndividualExcel,
+  exportarPedidoIndividualPdf
+} from './pedido-venda-export.util';
 
 @Component({
-    selector: 'app-pedidos-venda',
-    imports: [CommonModule, FormsModule],
-    templateUrl: './pedidos-venda.component.html',
-    styleUrl: './pedidos-venda.component.css'
+  selector: 'app-pedidos-venda',
+  imports: [CommonModule, FormsModule],
+  templateUrl: './pedidos-venda.component.html',
+  styleUrl: './pedidos-venda.component.css'
 })
 export class PedidosVendaComponent implements OnInit {
   pedidos: PedidoVenda[] = [];
-  clientes: Cliente[] = [];
-  produtos: Produto[] = [];
-  estoques: EstoqueProduto[] = [];
+  vendedores: OpcaoCategoria[] = [];
+  tiposOperacao: OpcaoCategoria[] = [];
   loading = false;
   error = '';
   sucesso = '';
-  painel = false;
 
-  // Filtro e paginação
-  filtro = '';
+  // Campos do 1º Card (Filtros)
+  filtroTexto = '';
   filtroStatus = 0;
+  filtroTipoOperacao = '';
+  filtroVendedor = '';
+
+  filtroAplicadoTexto = '';
+  filtroAplicadoStatus = 0;
+  filtroAplicadoTipoOperacao = '';
+  filtroAplicadoVendedor = '';
+
   pagina = 1;
   tamanho = 10;
-  get filtrados(): PedidoVenda[] {
-    let base = this.pedidos;
-    if (this.filtroStatus > 0) base = base.filter(p => p.status === this.filtroStatus);
-    return filtrarPor(base, this.filtro, [p => p.numero, p => p.clienteNome]);
-  }
-  get paginados(): PedidoVenda[] { return paginar(this.filtrados, this.pagina, this.tamanho); }
-  get totalPaginas(): number { return totalPaginas(this.filtrados.length, this.tamanho); }
 
-  clienteId = '';
-  itens: ItemPedido[] = [];
+  // Modal de Histórico de Alterações da Venda
+  modalHistoricoAberto = false;
+  pedidoHistoricoSelecionado: PedidoVenda | null = null;
+  historicosModal: PedidoVendaHistorico[] = [];
+  carregandoHistorico = false;
 
-  // Alerta de estoque
-  verificacao: VerificacaoEstoque[] = [];
-  temFaltaEstoque = false;
+  // Menu rápido de Exportação Individual
+  pedidoMenuExportId: string | null = null;
 
-  temFaltaVerificacao(): boolean {
-    return this.verificacao.some(v => !v.suficiente);
-  }
-
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private router: Router, private route: ActivatedRoute) {}
 
   ngOnInit() {
+    const salvo = this.route.snapshot.queryParamMap.get('salvo');
+    if (salvo) {
+      this.sucesso = `Pedido ${salvo} salvo com sucesso.`;
+    }
     this.load();
-    this.api.getClientes().subscribe(d => this.clientes = d);
-    this.api.getProdutos().subscribe(d => this.produtos = d);
-    this.api.getEstoques().subscribe(d => this.estoques = d);
+    this.api.getOpcoesCategoria('vendedores').subscribe({ next: d => { this.vendedores = d; } });
+    this.api.getOpcoesCategoria('tipos-operacao-venda').subscribe({ next: d => { this.tiposOperacao = d; } });
   }
 
   load() {
     this.loading = true;
     this.api.getPedidosVenda().subscribe({
-      next: (d) => { this.pedidos = d; this.loading = false; },
-      error: () => { this.error = 'Erro ao carregar pedidos.'; this.loading = false; }
-    });
-  }
-
-  onFiltro() { this.pagina = 1; }
-  irPagina(p: number) { if (p >= 1 && p <= this.totalPaginas) this.pagina = p; }
-
-  novo() {
-    this.painel = true;
-    this.error = '';
-    this.sucesso = '';
-    this.clienteId = '';
-    this.itens = [{ produtoId: '', unidadeMedidaId: '', quantidade: 1, precoUnitario: 0, desconto: 0 }];
-    this.verificacao = [];
-    this.temFaltaEstoque = false;
-  }
-
-  adicionarItem() {
-    this.itens.push({ produtoId: '', unidadeMedidaId: '', quantidade: 1, precoUnitario: 0, desconto: 0 });
-  }
-
-  removerItem(i: number) {
-    this.itens.splice(i, 1);
-    this.verificar();
-  }
-
-  onProdutoChange(item: ItemPedido) {
-    const p = this.produtos.find(x => x.id === item.produtoId);
-    if (p) {
-      item.precoUnitario = p.precoVendaPadrao;
-      item.unidadeMedidaId = p.unidadeMedidaId;
-    }
-    this.verificar();
-  }
-
-  /** Estoque disponível de um produto (soma de todos os armazéns). Para kits, retorna null. */
-  disponivel(produtoId: string): number {
-    if (!produtoId) return 0;
-    return this.estoques.filter(e => e.produtoId === produtoId)
-      .reduce((acc, e) => acc + e.quantidadeAtual, 0);
-  }
-
-  produto(produtoId: string): Produto | undefined {
-    return this.produtos.find(p => p.id === produtoId);
-  }
-
-  ehKit(produtoId: string): boolean {
-    return this.produto(produtoId)?.tipo === 4;
-  }
-
-  /** Verificação (resultado do backend) de um produto específico. */
-  verificacaoDe(produtoId: string): VerificacaoEstoque | undefined {
-    return this.verificacao.find(v => v.produtoId === produtoId);
-  }
-
-  /** Quantidade total pedida para um produto (somando linhas repetidas). */
-  solicitado(produtoId: string): number {
-    return this.itens.filter(i => i.produtoId === produtoId)
-      .reduce((acc, i) => acc + Number(i.quantidade || 0), 0);
-  }
-
-  faltaNaLinha(item: ItemPedido): boolean {
-    if (!item.produtoId) return false;
-
-    // Para kits, usa a verificação do backend (baseada nos componentes)
-    const v = this.verificacaoDe(item.produtoId);
-    if (v) return !v.suficiente;
-
-    if (this.ehKit(item.produtoId)) return false;
-    return this.solicitado(item.produtoId) > this.disponivel(item.produtoId);
-  }
-
-  /** Consulta o backend e atualiza o alerta de estoque. */
-  verificar() {
-    const validos = this.itens.filter(i => i.produtoId && Number(i.quantidade) > 0);
-    if (validos.length === 0) {
-      this.verificacao = [];
-      this.temFaltaEstoque = false;
-      return;
-    }
-    this.api.verificarEstoque(validos).subscribe({
-      next: (v) => {
-        this.verificacao = v;
-        this.temFaltaEstoque = v.some(x => !x.suficiente);
+      next: d => {
+        this.pedidos = d;
+        this.loading = false;
       },
       error: () => {
-        // Fallback: usa o estoque carregado localmente
-        this.verificacao = [];
-        this.temFaltaEstoque = this.itens.some(i => this.faltaNaLinha(i));
+        this.error = 'Erro ao carregar pedidos de venda.';
+        this.loading = false;
       }
     });
   }
 
-  subtotal(item: ItemPedido): number {
-    return (item.quantidade * item.precoUnitario) - item.desconto;
+  get filtrados(): PedidoVenda[] {
+    const termo = normalizar(this.filtroAplicadoTexto);
+    const st = Number(this.filtroAplicadoStatus) || 0;
+    const op = this.filtroAplicadoTipoOperacao;
+    const vend = this.filtroAplicadoVendedor;
+
+    return this.pedidos.filter(p => {
+      if (st > 0 && p.status !== st) return false;
+      if (op && p.tipoOperacaoId !== op) return false;
+      if (vend && p.vendedorId !== vend) return false;
+
+      if (termo) {
+        const achouCabecalho =
+          normalizar(p.numero).includes(termo) ||
+          normalizar(p.pedidoCliente).includes(termo) ||
+          normalizar(p.clienteCodigo).includes(termo) ||
+          normalizar(p.clienteNome).includes(termo) ||
+          normalizar(p.empresaNome).includes(termo) ||
+          normalizar(p.filialNome).includes(termo);
+        const achouItem = (p.itens || []).some(
+          i =>
+            normalizar(i.produtoCodigo).includes(termo) ||
+            normalizar(i.produtoDescricao).includes(termo) ||
+            normalizar(i.codigoProdutoNoCliente).includes(termo)
+        );
+        if (!achouCabecalho && !achouItem) return false;
+      }
+      return true;
+    });
   }
 
-  total(): number {
-    return this.itens.reduce((acc, i) => acc + this.subtotal(i), 0);
+  get paginados(): PedidoVenda[] { return paginar(this.filtrados, this.pagina, this.tamanho); }
+  get totalPaginas(): number { return totalPaginas(this.filtrados.length, this.tamanho); }
+
+  aplicarFiltro() {
+    this.filtroAplicadoTexto = this.filtroTexto;
+    this.filtroAplicadoStatus = Number(this.filtroStatus) || 0;
+    this.filtroAplicadoTipoOperacao = this.filtroTipoOperacao;
+    this.filtroAplicadoVendedor = this.filtroVendedor;
+    this.pagina = 1;
   }
 
-  salvar() {
+  limparFiltro() {
+    this.filtroTexto = '';
+    this.filtroStatus = 0;
+    this.filtroTipoOperacao = '';
+    this.filtroVendedor = '';
+    this.filtroAplicadoTexto = '';
+    this.filtroAplicadoStatus = 0;
+    this.filtroAplicadoTipoOperacao = '';
+    this.filtroAplicadoVendedor = '';
+    this.pagina = 1;
+  }
+
+  onTamanhoChange() { this.pagina = 1; }
+  irPagina(p: number) { if (p >= 1 && p <= this.totalPaginas) this.pagina = p; }
+
+  // ===== Ações Principais =====
+  novoPedido() {
+    this.router.navigate(['/pedidos-venda/novo']);
+  }
+
+  visualizar(p: PedidoVenda) {
+    this.router.navigate(['/pedidos-venda', p.id, 'visualizar']);
+  }
+
+  alterar(p: PedidoVenda) {
+    if (p.status === 3 || p.status === 5) return;
+    this.router.navigate(['/pedidos-venda', p.id, 'editar']);
+  }
+
+  duplicar(p: PedidoVenda) {
     this.error = '';
     this.sucesso = '';
-    if (!this.clienteId) { this.error = 'Selecione um cliente.'; return; }
-    const itensValidos = this.itens.filter(i => i.produtoId && i.quantidade > 0);
-    if (itensValidos.length === 0) { this.error = 'Adicione ao menos um item válido.'; return; }
+    if (!confirm(`Deseja duplicar o pedido ${p.numero} (${p.clienteNome})?`)) return;
 
-    // Alerta: confirma se o usuário quer prosseguir mesmo sem estoque
-    const faltas = this.itens.filter(i => this.faltaNaLinha(i));
-    if (faltas.length > 0) {
-      const nomes = faltas.map(i => {
-        const v = this.verificacaoDe(i.produtoId);
-        if (v?.ehKit) {
-          const comps = v.componentes.filter(c => !c.suficiente)
-            .map(c => `${c.descricao} (precisa ${c.quantidadeNecessaria}, tem ${c.quantidadeDisponivel})`)
-            .join(', ');
-          return `Kit ${v.produtoDescricao}: ${comps}`;
-        }
-        return `${this.produtoNome(i.produtoId)}: pedido ${this.solicitado(i.produtoId)}, disponível ${this.disponivel(i.produtoId)}`;
-      }).join('\n');
-      const continuar = confirm(
-        `⚠️ ATENÇÃO: estoque insuficiente!\n\n${nomes}\n\nO pedido pode ser criado, mas NÃO poderá ser faturado até que o estoque seja reposto.\n\nDeseja continuar?`
-      );
-      if (!continuar) return;
-    }
-
-    this.api.createPedidoVenda({ clienteId: this.clienteId, itens: itensValidos }).subscribe({
-      next: () => {
-        this.sucesso = 'Pedido de venda criado.';
-        this.painel = false;
+    this.api.duplicarPedidoVenda(p.id).subscribe({
+      next: novo => {
+        this.sucesso = `Pedido ${p.numero} duplicado com sucesso! Novo nº: ${novo.numero}.`;
         this.load();
       },
-      error: (e) => { this.error = mensagemErro(e, 'Erro ao salvar pedido.'); }
+      error: e => { this.error = mensagemErro(e, 'Erro ao duplicar o pedido.'); }
     });
   }
 
   faturar(p: PedidoVenda) {
+    this.error = '';
+    this.sucesso = '';
+    if (!confirm(`Confirmar faturamento do pedido ${p.numero}? O estoque será baixado.`)) return;
+
     this.api.faturarPedidoVenda(p.id).subscribe({
-      next: () => { this.sucesso = 'Pedido faturado.'; this.load(); this.api.getEstoques().subscribe(d => this.estoques = d); },
-      error: (e) => { this.error = mensagemErro(e, 'Erro ao faturar.'); }
+      next: () => {
+        this.sucesso = `Pedido ${p.numero} faturado com sucesso.`;
+        this.load();
+      },
+      error: e => { this.error = mensagemErro(e, 'Erro ao faturar o pedido.'); }
     });
   }
 
   cancelar(p: PedidoVenda) {
-    if (!confirm(`Cancelar pedido ${p.numero}?`)) return;
+    this.error = '';
+    this.sucesso = '';
+    if (!confirm(`Cancelar o pedido ${p.numero}? Esta ação não poderá ser desfeita.`)) return;
+
     this.api.cancelarPedidoVenda(p.id).subscribe({
-      next: () => { this.sucesso = 'Pedido cancelado.'; this.load(); },
-      error: (e) => { this.error = mensagemErro(e, 'Erro ao cancelar.'); }
+      next: () => {
+        this.sucesso = `Pedido ${p.numero} cancelado.`;
+        this.load();
+      },
+      error: e => { this.error = mensagemErro(e, 'Erro ao cancelar o pedido.'); }
     });
   }
 
+  // ===== Histórico de Alterações da Venda =====
+  abrirHistorico(p: PedidoVenda) {
+    this.pedidoHistoricoSelecionado = p;
+    this.historicosModal = p.historicos ?? [];
+    this.modalHistoricoAberto = true;
+    this.carregandoHistorico = true;
+
+    this.api.getHistoricoPedidoVenda(p.id).subscribe({
+      next: h => {
+        this.historicosModal = h;
+        this.carregandoHistorico = false;
+      },
+      error: () => {
+        this.carregandoHistorico = false;
+      }
+    });
+  }
+
+  fecharHistorico() {
+    this.modalHistoricoAberto = false;
+    this.pedidoHistoricoSelecionado = null;
+  }
+
+  // ===== Exportações (Lista Filtrada + Individual) =====
+  exportarLista(formato: 'excel' | 'csv' | 'pdf') {
+    if (this.filtrados.length === 0) {
+      this.error = 'Não há pedidos na lista filtrada para exportar.';
+      return;
+    }
+    if (formato === 'excel') exportarListaPedidosExcel(this.filtrados);
+    if (formato === 'csv') exportarListaPedidosCsv(this.filtrados);
+    if (formato === 'pdf') exportarListaPedidosPdf(this.filtrados);
+  }
+
+  alternarMenuExport(id: string) {
+    this.pedidoMenuExportId = this.pedidoMenuExportId === id ? null : id;
+  }
+
+  exportarIndividual(p: PedidoVenda, formato: 'excel' | 'csv' | 'pdf') {
+    this.pedidoMenuExportId = null;
+    if (formato === 'excel') exportarPedidoIndividualExcel(p);
+    if (formato === 'csv') exportarPedidoIndividualCsv(p);
+    if (formato === 'pdf') exportarPedidoIndividualPdf(p);
+  }
+
   statusLabel(s: number): string {
-    const map: any = { 1: 'Rascunho', 2: 'Aberto', 3: 'Faturado', 4: 'Recebido', 5: 'Cancelado' };
+    const map: Record<number, string> = { 1: 'Rascunho', 2: 'Aberto', 3: 'Faturado', 4: 'Recebido', 5: 'Cancelado' };
     return map[s] ?? '—';
   }
 
   statusClass(s: number): string {
-    const map: any = { 1: 'badge-gray', 2: 'badge-blue', 3: 'badge-green', 4: 'badge-green', 5: 'badge-red' };
+    const map: Record<number, string> = {
+      1: 'badge-gray',
+      2: 'badge-blue',
+      3: 'badge-green',
+      4: 'badge-green',
+      5: 'badge-red'
+    };
     return map[s] ?? 'badge-gray';
-  }
-
-  produtoNome(id: string): string {
-    return this.produtos.find(p => p.id === id)?.descricao ?? '';
   }
 }

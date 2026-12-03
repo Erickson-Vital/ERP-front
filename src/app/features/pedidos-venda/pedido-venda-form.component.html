@@ -1,0 +1,695 @@
+<div class="card">
+  <div class="card-header pv-form-header">
+    <div>
+      <div class="titulo-linha">
+        <h2>
+          {{
+            somenteLeitura
+              ? 'Visualizar Pedido de Venda'
+              : pedidoId
+                ? 'Alterar Pedido de Venda'
+                : 'Novo Pedido de Venda'
+          }}
+        </h2>
+        <span *ngIf="pedidoCarregado" class="badge" [ngClass]="statusBadge(pedidoCarregado.status)">
+          {{ statusLabel(pedidoCarregado.status) }}
+        </span>
+      </div>
+      <p class="subtitulo">
+        Preencha os dados comerciais, produtos e programação de entregas do pedido.
+      </p>
+    </div>
+
+    <div class="acoes-topo">
+      <ng-container *ngIf="pedidoCarregado">
+        <button *ngIf="somenteLeitura && podeAlterarAtual()" type="button" class="btn btn-sm" (click)="irParaEdicao()">
+          Alterar Pedido
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="duplicarAtual()">
+          Duplicar
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="abrirHistorico()">
+          Histórico
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarAtual('excel')">Excel</button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarAtual('csv')">CSV</button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarAtual('pdf')">PDF</button>
+      </ng-container>
+      <a routerLink="/pedidos-venda" class="btn btn-sm btn-secondary">← Voltar</a>
+    </div>
+  </div>
+
+  <div *ngIf="erro" class="alert alert-error">{{ erro }}</div>
+  <div *ngIf="msg" class="alert alert-success">{{ msg }}</div>
+  <div *ngIf="carregando" class="empty">Carregando dados do pedido...</div>
+
+  <form *ngIf="!carregando" (ngSubmit)="salvar()">
+    <!-- SEÇÃO 1: IDENTIFICAÇÃO DO PEDIDO E CLIENTE -->
+    <div class="secao-box">
+      <h3 class="secao-titulo">1. Identificação do Pedido e Cliente</h3>
+
+      <div class="grid-pv">
+        <!-- 1. Empresa -->
+        <div class="form-group">
+          <label>Empresa</label>
+          <input [value]="empresaNome" readonly class="campo-auto" />
+        </div>
+
+        <!-- 2. Filial -->
+        <div class="form-group">
+          <label>Filial</label>
+          <div class="select-with-gear">
+            <div class="autocomplete-wrapper flex-1">
+              <input
+                [(ngModel)]="buscaFilial"
+                name="buscaFilial"
+                placeholder="Pesquisar filial..."
+                autocomplete="off"
+                [disabled]="somenteLeitura"
+                (focus)="abrirDropdown('filial')"
+                (input)="limparFilialAoDigitar()"
+                (blur)="fecharDropdownComAtraso()"
+              />
+              <div *ngIf="dropdownAberto === 'filial'" class="autocomplete-dropdown">
+                <div
+                  *ngFor="let f of filiaisFiltradas"
+                  class="autocomplete-item"
+                  (mousedown)="selecionarFilial(f); $event.preventDefault()"
+                >
+                  <span>{{ f.nome }}</span>
+                </div>
+                <div *ngIf="filiaisFiltradas.length === 0" class="autocomplete-empty">Nenhuma filial encontrada.</div>
+              </div>
+            </div>
+            <button
+              *ngIf="!somenteLeitura"
+              type="button"
+              class="btn-gear"
+              title="Gerenciar Filiais"
+              (click)="abrirGear('filiais', 'Gerenciar Filiais')"
+            >
+              ⚙️
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Nº do Pedido -->
+        <div class="form-group">
+          <label>Nº do Pedido *</label>
+          <input [value]="numeroPedido || 'Automático ao salvar'" readonly class="campo-auto mono" />
+        </div>
+
+        <!-- 4. Pedido do Cliente -->
+        <div class="form-group">
+          <label>Pedido do Cliente (OC)</label>
+          <input
+            [(ngModel)]="pedidoCliente"
+            name="pedidoCliente"
+            placeholder="Nº da ordem de compra do cliente"
+            [readonly]="somenteLeitura"
+          />
+        </div>
+
+        <!-- 5. Data de Emissão -->
+        <div class="form-group">
+          <label>Data de Emissão *</label>
+          <input [value]="dataEmissaoFormatada" readonly class="campo-auto mono" />
+        </div>
+
+        <!-- 22. Tipo de Operação -->
+        <div class="form-group">
+          <label>Tipo de Operação *</label>
+          <div class="select-with-gear">
+            <div class="autocomplete-wrapper flex-1">
+              <input
+                [(ngModel)]="buscaTipoOperacao"
+                name="buscaTipoOperacao"
+                placeholder="Venda, bonificação, amostra..."
+                autocomplete="off"
+                [disabled]="somenteLeitura"
+                (focus)="abrirDropdown('tipoOperacao')"
+                (input)="limparTipoOperacaoAoDigitar()"
+                (blur)="fecharDropdownComAtraso()"
+              />
+              <div *ngIf="dropdownAberto === 'tipoOperacao'" class="autocomplete-dropdown">
+                <div
+                  *ngFor="let op of tiposOperacaoFiltrados"
+                  class="autocomplete-item"
+                  (mousedown)="selecionarTipoOperacao(op); $event.preventDefault()"
+                >
+                  <span>{{ op.nome }}</span>
+                </div>
+                <div *ngIf="tiposOperacaoFiltrados.length === 0" class="autocomplete-empty">
+                  Nenhum tipo de operação encontrado.
+                </div>
+              </div>
+            </div>
+            <button
+              *ngIf="!somenteLeitura"
+              type="button"
+              class="btn-gear"
+              title="Gerenciar Tipos de Operação"
+              (click)="abrirGear('tipos-operacao-venda', 'Tipos de Operação de Venda')"
+            >
+              ⚙️
+            </button>
+          </div>
+        </div>
+
+        <!-- 6. Código do Cliente -->
+        <div class="form-group span-2">
+          <label>Código do Cliente *</label>
+          <div class="autocomplete-wrapper">
+            <input
+              [(ngModel)]="buscaCliente"
+              name="buscaCliente"
+              placeholder="Pesquisar por código, razão social ou CPF/CNPJ..."
+              autocomplete="off"
+              [disabled]="somenteLeitura"
+              (focus)="abrirDropdown('cliente')"
+              (input)="aoDigitarCliente()"
+              (blur)="fecharDropdownComAtraso()"
+            />
+            <div *ngIf="dropdownAberto === 'cliente'" class="autocomplete-dropdown">
+              <div
+                *ngFor="let c of clientesFiltrados"
+                class="autocomplete-item"
+                (mousedown)="selecionarCliente(c); $event.preventDefault()"
+              >
+                <div>
+                  <strong>{{ c.codigoCliente }}</strong> — {{ c.nome }}
+                </div>
+                <span class="sub-info-dropdown mono">{{ c.cpfCnpj }}</span>
+              </div>
+              <div *ngIf="clientesFiltrados.length === 0" class="autocomplete-empty">Nenhum cliente encontrado.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Nome do Cliente -->
+        <div class="form-group span-2">
+          <label>
+            Nome / Razão Social do Cliente *
+            <span *ngIf="clienteId && clienteLimiteCredito > 0" class="meta-info">
+              (Limite de crédito: R$ {{ clienteLimiteCredito | number:'1.2-2' }})
+            </span>
+          </label>
+          <input
+            [value]="clienteNome || 'Preenchido automaticamente ao selecionar o cliente'"
+            readonly
+            class="campo-auto"
+          />
+        </div>
+      </div>
+
+      <div *ngIf="limiteCreditoExcedido" class="alerta-item-box">
+        <strong>⚠️ Limite de crédito do cliente insuficiente:</strong>
+        O valor total do pedido (<strong>R$ {{ totalLiquidoPedido | number:'1.2-2' }}</strong>) ultrapassa o limite de crédito cadastrado para
+        <strong>{{ clienteNome }}</strong> (<strong>R$ {{ clienteLimiteCredito | number:'1.2-2' }}</strong>). Ajuste o limite no cadastro de Clientes ou reduza o valor do pedido para emitir.
+      </div>
+    </div>
+
+    <!-- SEÇÃO 2: ITENS DO PEDIDO E PROGRAMAÇÃO DE ENTREGAS -->
+    <div class="secao-box">
+      <div class="secao-header-row">
+        <div>
+          <h3 class="secao-titulo sem-borda">2. Produtos e Datas de Entrega</h3>
+          <p class="subtitulo">
+            Um pedido pode conter vários produtos ou o mesmo produto com entregas em datas diferentes.
+          </p>
+        </div>
+        <button *ngIf="!somenteLeitura" type="button" class="btn btn-sm" (click)="adicionarItem()">
+          + Adicionar Produto / Entrega
+        </button>
+      </div>
+
+      <div class="lista-itens-pv">
+        <div *ngFor="let item of itens; let idx = index" class="item-pv-card">
+          <div class="item-pv-topo">
+            <span class="badge badge-yellow">Item #{{ idx + 1 }}</span>
+            <div *ngIf="!somenteLeitura" class="item-pv-acoes">
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                title="Adicionar nova linha com este mesmo produto para outra data de entrega"
+                (click)="duplicarItemOutraData(idx)"
+              >
+                + Mesma peça em outra data
+              </button>
+              <button
+                *ngIf="itens.length > 1"
+                type="button"
+                class="btn btn-sm btn-danger"
+                (click)="removerItem(idx)"
+              >
+                Remover
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-item-pv">
+            <!-- 8. Código do produto no cliente -->
+            <div class="form-group">
+              <label>Cód. Produto no Cliente</label>
+              <input
+                [(ngModel)]="item.codigoProdutoNoCliente"
+                [name]="'codProdCli_' + idx"
+                placeholder="Referência do cliente"
+                [readonly]="somenteLeitura"
+              />
+            </div>
+
+            <!-- 9. Código do produto -->
+            <div class="form-group">
+              <label>Código do Produto *</label>
+              <div class="autocomplete-wrapper">
+                <input
+                  [(ngModel)]="item.buscaProduto"
+                  [name]="'buscaProd_' + idx"
+                  placeholder="Código ou descrição..."
+                  autocomplete="off"
+                  [disabled]="somenteLeitura"
+                  (focus)="abrirDropdown('prod-' + idx)"
+                  (input)="aoDigitarProdutoItem(item, idx)"
+                  (blur)="fecharDropdownComAtraso()"
+                />
+                <div *ngIf="dropdownAberto === 'prod-' + idx" class="autocomplete-dropdown">
+                  <div
+                    *ngFor="let p of produtosFiltradosItem(item)"
+                    class="autocomplete-item"
+                    (mousedown)="selecionarProdutoItem(item, p); $event.preventDefault()"
+                  >
+                    <div>
+                      <strong>{{ p.codigo }}</strong> — {{ p.descricao }}
+                    </div>
+                    <span class="sub-info-dropdown mono">
+                      {{ p.unidadeMedidaSigla || 'UN' }} | R$ {{ p.precoVendaPadrao | number:'1.2-2' }}
+                    </span>
+                  </div>
+                  <div *ngIf="produtosFiltradosItem(item).length === 0" class="autocomplete-empty">
+                    Nenhum produto ativo encontrado.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 10. Descrição do produto -->
+            <div class="form-group span-2">
+              <label>Descrição do Produto *</label>
+              <input [value]="item.produtoDescricao || 'Preenchido automaticamente'" readonly class="campo-auto" />
+            </div>
+
+            <!-- 11. Unidade de medida -->
+            <div class="form-group">
+              <label>Unid. Medida</label>
+              <input [value]="item.unidadeMedidaSigla || '—'" readonly class="campo-auto mono" />
+            </div>
+
+            <!-- 12. Quantidade pedido -->
+            <div class="form-group">
+              <label>
+                Quantidade Pedido *
+                <span *ngIf="item.loteMinimo > 0 || item.moq > 0" class="meta-info">
+                  (L.mín: {{ item.loteMinimo }} | MOQ: {{ item.moq }})
+                </span>
+              </label>
+              <input
+                type="number"
+                min="0.0001"
+                step="any"
+                [(ngModel)]="item.quantidade"
+                [name]="'qtd_' + idx"
+                [readonly]="somenteLeitura"
+                (change)="checarEstoqueItens()"
+              />
+            </div>
+
+            <!-- 13. Preço unitário -->
+            <div class="form-group">
+              <label>Preço Unitário (R$) *</label>
+              <input
+                [value]="'R$ ' + (item.precoUnitario | number:'1.2-2')"
+                readonly
+                class="campo-auto mono"
+              />
+            </div>
+
+            <!-- 14. Desconto (%) com validação Sim / Não -->
+            <div class="form-group">
+              <label>Conceder Desconto?</label>
+              <div class="desconto-duplo">
+                <select
+                  [(ngModel)]="item.possuiDesconto"
+                  [name]="'possuiDesc_' + idx"
+                  [disabled]="somenteLeitura"
+                  (ngModelChange)="aoAlternarDesconto(item)"
+                >
+                  <option [ngValue]="false">Não</option>
+                  <option [ngValue]="true">Sim</option>
+                </select>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  [(ngModel)]="item.descontoPercentual"
+                  [name]="'descPct_' + idx"
+                  placeholder="%"
+                  [disabled]="somenteLeitura || !item.possuiDesconto"
+                />
+              </div>
+            </div>
+
+            <!-- 15. Valor Total do Item -->
+            <div class="form-group">
+              <label>Valor Total do Item *</label>
+              <input
+                [value]="'R$ ' + (calcularTotalItem(item) | number:'1.2-2')"
+                readonly
+                class="campo-auto destaque-valor mono"
+              />
+            </div>
+
+            <!-- 16. Data Solicitada -->
+            <div class="form-group">
+              <label>
+                Data Solicitada *
+                <span *ngIf="item.leadTimeDias > 0" class="meta-info">(LT: {{ item.leadTimeDias }}d)</span>
+              </label>
+              <input
+                type="date"
+                [(ngModel)]="item.dataSolicitada"
+                [name]="'dtSolic_' + idx"
+                [readonly]="somenteLeitura"
+              />
+            </div>
+
+            <!-- 17. 1ª Data Confirmada -->
+            <div class="form-group">
+              <label>1ª Data Confirmada</label>
+              <input
+                type="date"
+                [(ngModel)]="item.primeiraDataConfirmada"
+                [name]="'dtConf_' + idx"
+                [readonly]="somenteLeitura"
+              />
+            </div>
+
+            <!-- 18. Data Renegociada -->
+            <div class="form-group">
+              <label>Data Renegociada</label>
+              <input
+                type="date"
+                [(ngModel)]="item.dataRenegociada"
+                [name]="'dtReneg_' + idx"
+                [readonly]="somenteLeitura"
+              />
+            </div>
+          </div>
+
+          <!-- Alertas não bloqueantes (L.mín, MOQ, Lead Time e Estoque) -->
+          <div *ngIf="obterAlertasItem(item).length > 0" class="alerta-item-box">
+            <strong>⚠️ Alerta de atendimento para este item:</strong>
+            <ul>
+              <li *ngFor="let av of obterAlertasItem(item)">{{ av }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo do Valor Total do Pedido (#15) -->
+      <div class="resumo-totais-pv">
+        <div class="resumo-bloco">
+          <span>Qtd. Linhas / Entregas</span>
+          <strong>{{ itens.length }}</strong>
+        </div>
+        <div class="resumo-bloco">
+          <span>Total Bruto</span>
+          <strong class="mono">R$ {{ totalBrutoPedido | number:'1.2-2' }}</strong>
+        </div>
+        <div class="resumo-bloco">
+          <span>Total Descontos</span>
+          <strong class="mono">R$ {{ totalDescontosPedido | number:'1.2-2' }}</strong>
+        </div>
+        <div class="resumo-bloco destaque">
+          <span>Valor Total do Pedido *</span>
+          <strong class="mono">R$ {{ totalLiquidoPedido | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO 3: CONDIÇÕES COMERCIAIS, COMERCIAL, FRETE, ENTREGA E OBSERVAÇÕES -->
+    <div class="secao-box">
+      <h3 class="secao-titulo">3. Condições Comerciais, Logística e Observações</h3>
+
+      <div class="grid-pv">
+        <!-- 19. Prazo de Pagamento -->
+        <div class="form-group">
+          <label>Prazo de Pagamento</label>
+          <input
+            [value]="prazoPagamento || 'Conforme cadastro do cliente'"
+            readonly
+            class="campo-auto"
+          />
+        </div>
+
+        <!-- 20. Forma de Pagamento (Obrigatório, Manual) -->
+        <div class="form-group">
+          <label>Forma de Pagamento *</label>
+          <div class="select-with-gear">
+            <input
+              [(ngModel)]="formaPagamento"
+              name="formaPagamento"
+              list="listaFormasPagamentoPv"
+              placeholder="Boleto, Pix, Cartão, Transferência..."
+              [readonly]="somenteLeitura"
+              class="flex-1"
+            />
+            <datalist id="listaFormasPagamentoPv">
+              <option *ngFor="let fp of formasPagamentoOpcoes" [value]="fp.nome"></option>
+            </datalist>
+            <button
+              *ngIf="!somenteLeitura"
+              type="button"
+              class="btn-gear"
+              title="Gerenciar Formas de Pagamento"
+              (click)="abrirGear('formas-pagamento', 'Formas de Pagamento')"
+            >
+              ⚙️
+            </button>
+          </div>
+        </div>
+
+        <!-- 21. Vendedor -->
+        <div class="form-group">
+          <label>Vendedor</label>
+          <div class="select-with-gear">
+            <div class="autocomplete-wrapper flex-1">
+              <input
+                [(ngModel)]="buscaVendedor"
+                name="buscaVendedor"
+                placeholder="Pesquisar responsável comercial..."
+                autocomplete="off"
+                [disabled]="somenteLeitura"
+                (focus)="abrirDropdown('vendedor')"
+                (input)="limparVendedorAoDigitar()"
+                (blur)="fecharDropdownComAtraso()"
+              />
+              <div *ngIf="dropdownAberto === 'vendedor'" class="autocomplete-dropdown">
+                <div
+                  *ngFor="let v of vendedoresFiltrados"
+                  class="autocomplete-item"
+                  (mousedown)="selecionarVendedor(v); $event.preventDefault()"
+                >
+                  <span>{{ v.nome }}</span>
+                </div>
+                <div *ngIf="vendedoresFiltrados.length === 0" class="autocomplete-empty">
+                  Nenhum vendedor encontrado.
+                </div>
+              </div>
+            </div>
+            <button
+              *ngIf="!somenteLeitura"
+              type="button"
+              class="btn-gear"
+              title="Gerenciar Vendedores"
+              (click)="abrirGear('vendedores', 'Gerenciar Vendedores')"
+            >
+              ⚙️
+            </button>
+          </div>
+        </div>
+
+        <!-- 23. Modalidade de Frete -->
+        <div class="form-group">
+          <label>Modalidade de Frete</label>
+          <div class="select-with-gear">
+            <div class="autocomplete-wrapper flex-1">
+              <input
+                [(ngModel)]="buscaModalidadeFrete"
+                name="buscaModalidadeFrete"
+                placeholder="CIF, FOB, Retira..."
+                autocomplete="off"
+                [disabled]="somenteLeitura"
+                (focus)="abrirDropdown('frete')"
+                (input)="limparFreteAoDigitar()"
+                (blur)="fecharDropdownComAtraso()"
+              />
+              <div *ngIf="dropdownAberto === 'frete'" class="autocomplete-dropdown">
+                <div
+                  *ngFor="let m of modalidadesFreteFiltradas"
+                  class="autocomplete-item"
+                  (mousedown)="selecionarModalidadeFrete(m); $event.preventDefault()"
+                >
+                  <span>{{ m.nome }}</span>
+                </div>
+                <div *ngIf="modalidadesFreteFiltradas.length === 0" class="autocomplete-empty">
+                  Nenhuma modalidade encontrada.
+                </div>
+              </div>
+            </div>
+            <button
+              *ngIf="!somenteLeitura"
+              type="button"
+              class="btn-gear"
+              title="Gerenciar Modalidades de Frete"
+              (click)="abrirGear('modalidades-frete', 'Modalidades de Frete')"
+            >
+              ⚙️
+            </button>
+          </div>
+        </div>
+
+        <!-- 24. Endereço de Entrega -->
+        <div class="form-group span-full">
+          <label>Endereço de Entrega</label>
+          <div class="autocomplete-wrapper">
+            <input
+              [(ngModel)]="buscaEndereco"
+              name="buscaEndereco"
+              placeholder="Selecione um endereço cadastrado do cliente ou digite o destino..."
+              autocomplete="off"
+              [disabled]="somenteLeitura"
+              (focus)="abrirDropdown('endereco')"
+              (input)="aoDigitarEndereco()"
+              (blur)="fecharDropdownComAtraso()"
+            />
+            <div *ngIf="dropdownAberto === 'endereco'" class="autocomplete-dropdown">
+              <div
+                *ngFor="let e of enderecosFiltrados"
+                class="autocomplete-item"
+                (mousedown)="selecionarEndereco(e); $event.preventDefault()"
+              >
+                <span>{{ e.texto }}</span>
+                <span *ngIf="e.principal" class="badge badge-green">Principal</span>
+              </div>
+              <div *ngIf="enderecosFiltrados.length === 0" class="autocomplete-empty">
+                {{
+                  clienteId
+                    ? 'Nenhum endereço correspondente no cadastro deste cliente.'
+                    : 'Selecione primeiro o cliente para listar seus endereços.'
+                }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 25. Observações -->
+        <div class="form-group span-full">
+          <label>Observações</label>
+          <textarea
+            rows="3"
+            [(ngModel)]="observacoes"
+            name="observacoes"
+            placeholder="Informações complementares do pedido, instruções de entrega ou faturamento..."
+            [readonly]="somenteLeitura"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="erro && !somenteLeitura" class="alert alert-error">{{ erro }}</div>
+
+    <div *ngIf="!somenteLeitura" class="form-actions">
+      <button type="submit" class="btn btn-success" [disabled]="salvando">
+        {{ salvando ? 'Salvando...' : pedidoId ? 'Salvar Alterações no Pedido' : 'Emitir Pedido de Venda' }}
+      </button>
+      <a routerLink="/pedidos-venda" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL ENGRENAGEM (CADASTROS AUXILIARES) -->
+<div *ngIf="modalGearAberto" class="modal-backdrop" (click)="fecharGear()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>⚙️ {{ gearTitulo }}</h3>
+      <button type="button" class="btn-close" (click)="fecharGear()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div *ngIf="gearErro" class="alert alert-error">{{ gearErro }}</div>
+
+      <div class="gear-add-row">
+        <input
+          [(ngModel)]="gearNovoNome"
+          placeholder="Digite o novo registro..."
+          (keyup.enter)="adicionarItemGear()"
+        />
+        <button type="button" class="btn btn-sm" (click)="adicionarItemGear()">+ Adicionar</button>
+      </div>
+
+      <ul class="gear-list">
+        <li *ngFor="let op of gearItens" class="gear-item">
+          <ng-container *ngIf="gearEditId !== op.id; else tplEditGear">
+            <span>{{ op.nome }}</span>
+            <div class="gear-actions">
+              <button type="button" class="btn btn-sm btn-secondary" (click)="iniciarEdicaoGear(op)">Editar</button>
+              <button type="button" class="btn btn-sm btn-danger" (click)="excluirItemGear(op)">Excluir</button>
+            </div>
+          </ng-container>
+          <ng-template #tplEditGear>
+            <input [(ngModel)]="gearEditNome" class="flex-1" (keyup.enter)="salvarEdicaoGear(op)" />
+            <div class="gear-actions">
+              <button type="button" class="btn btn-sm btn-success" (click)="salvarEdicaoGear(op)">Salvar</button>
+              <button type="button" class="btn btn-sm btn-secondary" (click)="gearEditId = null">Cancelar</button>
+            </div>
+          </ng-template>
+        </li>
+        <li *ngIf="gearItens.length === 0" class="empty">Nenhum registro cadastrado.</li>
+      </ul>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="fecharGear()">Concluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL HISTÓRICO DE ALTERAÇÕES -->
+<div *ngIf="modalHistoricoAberto" class="modal-backdrop" (click)="modalHistoricoAberto = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Histórico de Alterações — {{ numeroPedido }}</h3>
+      <button type="button" class="btn-close" (click)="modalHistoricoAberto = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div *ngIf="carregandoHistorico" class="empty">Carregando histórico...</div>
+      <div *ngIf="!carregandoHistorico && historicos.length === 0" class="empty">
+        Nenhum evento registrado para este pedido.
+      </div>
+      <ul *ngIf="!carregandoHistorico && historicos.length > 0" class="gear-list">
+        <li *ngFor="let h of historicos" class="hist-item">
+          <div class="hist-topo">
+            <span class="badge badge-blue">{{ h.acao }}</span>
+            <span class="meta-info">{{ h.dataAlteracao | date:'dd/MM/yyyy HH:mm' }} — {{ h.usuarioNome || 'Sistema' }}</span>
+          </div>
+          <div>{{ h.detalhes }}</div>
+        </li>
+      </ul>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="modalHistoricoAberto = false">Fechar</button>
+    </div>
+  </div>
+</div>
