@@ -208,6 +208,16 @@
           </div>
 
           <div class="form-group">
+            <label>Lote Mínimo (L.mín)</label>
+            <input [(ngModel)]="form.loteMinimo" type="number" step="0.0001" min="0" placeholder="0" />
+          </div>
+
+          <div class="form-group">
+            <label>Quantidade Mínima de Pedido (MOQ)</label>
+            <input [(ngModel)]="form.moq" type="number" step="0.0001" min="0" placeholder="0" />
+          </div>
+
+          <div class="form-group">
             <label>Unidade de Venda</label>
             <div class="select-with-gear">
               <select [(ngModel)]="form.unidadeVendaId">
@@ -249,6 +259,11 @@
           <div class="form-group">
             <label>Percentual de Perda (%)</label>
             <input [(ngModel)]="form.percentualPerda" type="number" step="0.01" min="0" placeholder="0,00" />
+          </div>
+
+          <div class="form-group">
+            <label>Lead Time — LT (dias)</label>
+            <input [(ngModel)]="form.leadTimeDias" type="number" step="1" min="0" placeholder="0" />
           </div>
         </div>
       </div>

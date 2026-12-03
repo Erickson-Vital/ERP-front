@@ -148,6 +148,24 @@ export const routes: Routes = [
     loadComponent: () => import('./features/pedidos-venda/pedidos-venda.component').then(m => m.PedidosVendaComponent)
   },
   {
+    path: 'pedidos-venda/novo',
+    canActivate: guard,
+    data: { menu: 'pedidos-venda' },
+    loadComponent: () => import('./features/pedidos-venda/pedido-venda-form.component').then(m => m.PedidoVendaFormComponent)
+  },
+  {
+    path: 'pedidos-venda/:id/editar',
+    canActivate: guard,
+    data: { menu: 'pedidos-venda' },
+    loadComponent: () => import('./features/pedidos-venda/pedido-venda-form.component').then(m => m.PedidoVendaFormComponent)
+  },
+  {
+    path: 'pedidos-venda/:id/visualizar',
+    canActivate: guard,
+    data: { menu: 'pedidos-venda', visualizar: true },
+    loadComponent: () => import('./features/pedidos-venda/pedido-venda-form.component').then(m => m.PedidoVendaFormComponent)
+  },
+  {
     path: 'pedidos-compra',
     canActivate: guard,
     data: { menu: 'pedidos-compra' },

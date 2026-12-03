@@ -5,7 +5,7 @@ import {
   OpcaoCategoria, Cliente, ClienteCreate, Fornecedor, FornecedorCreate,
   Produto, ProdutoCreate, UnidadeMedida, FamiliaProduto, Armazem,
   EstoqueProduto, MovimentacaoCreate, MovimentacaoEstoque,
-  PedidoVenda, PedidoVendaCreate, PedidoCompra, PedidoCompraCreate, ItemPedido,
+  PedidoVenda, PedidoVendaCreate, PedidoVendaHistorico, PedidoCompra, PedidoCompraCreate, ItemPedido,
   Sessao, Usuario, UsuarioCreate, UsuarioUpdate, Auditoria, VerificacaoEstoque,
   Processo, ProcessoCreate, Bom, BomCreate,
   Recurso, RecursoCreate, Roteiro, RoteiroCreate,
@@ -142,8 +142,20 @@ export class ApiService {
 
   // Pedidos de Venda
   getPedidosVenda(): Observable<PedidoVenda[]> { return this.http.get<PedidoVenda[]>(`${API}/pedidosvenda`); }
+  getMinhaEmpresaVenda(): Observable<OpcaoCategoria | null> {
+    return this.http.get<OpcaoCategoria | null>(`${API}/pedidosvenda/minha-empresa`);
+  }
   getPedidoVenda(id: string): Observable<PedidoVenda> { return this.http.get<PedidoVenda>(`${API}/pedidosvenda/${id}`); }
+  getHistoricoPedidoVenda(id: string): Observable<PedidoVendaHistorico[]> {
+    return this.http.get<PedidoVendaHistorico[]>(`${API}/pedidosvenda/${id}/historico`);
+  }
   createPedidoVenda(dto: PedidoVendaCreate): Observable<PedidoVenda> { return this.http.post<PedidoVenda>(`${API}/pedidosvenda`, dto); }
+  updatePedidoVenda(id: string, dto: PedidoVendaCreate): Observable<PedidoVenda> {
+    return this.http.put<PedidoVenda>(`${API}/pedidosvenda/${id}`, dto);
+  }
+  duplicarPedidoVenda(id: string): Observable<PedidoVenda> {
+    return this.http.post<PedidoVenda>(`${API}/pedidosvenda/${id}/duplicar`, {});
+  }
   faturarPedidoVenda(id: string): Observable<void> { return this.http.post<void>(`${API}/pedidosvenda/${id}/faturar`, {}); }
   cancelarPedidoVenda(id: string): Observable<void> { return this.http.post<void>(`${API}/pedidosvenda/${id}/cancelar`, {}); }
 

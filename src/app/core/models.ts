@@ -232,11 +232,14 @@ export interface Produto {
   precoCustoMedio: number;
   margem: number;
   precoMinimo: number;
+  loteMinimo: number;
+  moq: number;
   unidadeVendaId?: string;
   unidadeVendaNome?: string;
   origemAbastecimentoId?: string;
   origemAbastecimentoNome?: string;
   percentualPerda: number;
+  leadTimeDias: number;
   ativo: boolean;
   unidadeMedidaId: string;
   unidadeMedidaSigla?: string;
@@ -267,9 +270,12 @@ export interface ProdutoCreate {
   precoCustoMedio: number;
   margem: number;
   precoMinimo: number;
+  loteMinimo: number;
+  moq: number;
   unidadeVendaId?: string | null;
   origemAbastecimentoId?: string | null;
   percentualPerda: number;
+  leadTimeDias: number;
   ativo: boolean;
   unidadeMedidaId: string | null;
   familiaProdutoId: string | null;
@@ -479,6 +485,50 @@ export interface ItemPedidoResponse {
   total: number;
 }
 
+export interface ItemPedidoVendaInput {
+  produtoId: string;
+  unidadeMedidaId: string;
+  codigoProdutoNoCliente?: string;
+  quantidade: number;
+  precoUnitario: number;
+  possuiDesconto: boolean;
+  descontoPercentual: number;
+  dataSolicitada: string | null;
+  primeiraDataConfirmada?: string | null;
+  dataRenegociada?: string | null;
+}
+
+export interface ItemPedidoVendaResponse {
+  id: string;
+  ordem: number;
+  produtoId: string;
+  produtoCodigo: string;
+  produtoDescricao: string;
+  unidadeMedidaId: string;
+  unidadeMedidaSigla: string;
+  codigoProdutoNoCliente?: string;
+  quantidade: number;
+  precoUnitario: number;
+  possuiDesconto: boolean;
+  descontoPercentual: number;
+  desconto: number;
+  total: number;
+  dataSolicitada?: string | null;
+  primeiraDataConfirmada?: string | null;
+  dataRenegociada?: string | null;
+  loteMinimo: number;
+  moq: number;
+  leadTimeDias: number;
+}
+
+export interface PedidoVendaHistorico {
+  id: string;
+  dataAlteracao: string;
+  usuarioNome?: string;
+  acao: string;
+  detalhes: string;
+}
+
 export interface PedidoVenda {
   id: string;
   numero: string;
@@ -486,14 +536,48 @@ export interface PedidoVenda {
   status: number;
   totalBruto: number;
   totalLiquido: number;
+
+  empresaId?: string | null;
+  empresaNome?: string;
+  filialId?: string | null;
+  filialNome?: string;
+  pedidoCliente?: string;
+
   clienteId: string;
+  clienteCodigo?: string;
   clienteNome?: string;
-  itens: ItemPedidoResponse[];
+
+  prazoPagamento?: string;
+  formaPagamento?: string;
+
+  vendedorId?: string | null;
+  vendedorNome?: string;
+  tipoOperacaoId?: string | null;
+  tipoOperacaoNome?: string;
+  modalidadeFreteId?: string | null;
+  modalidadeFreteNome?: string;
+
+  enderecoEntregaId?: string | null;
+  enderecoEntregaTexto?: string;
+  observacoes?: string;
+
+  itens: ItemPedidoVendaResponse[];
+  historicos?: PedidoVendaHistorico[];
 }
 
 export interface PedidoVendaCreate {
+  filialId?: string | null;
+  pedidoCliente?: string;
   clienteId: string;
-  itens: ItemPedido[];
+  prazoPagamento?: string;
+  formaPagamento: string;
+  vendedorId?: string | null;
+  tipoOperacaoId: string | null;
+  modalidadeFreteId?: string | null;
+  enderecoEntregaId?: string | null;
+  enderecoEntregaTexto?: string;
+  observacoes?: string;
+  itens: ItemPedidoVendaInput[];
 }
 
 export interface PedidoCompra {
@@ -520,6 +604,8 @@ export interface Sessao {
   nome: string;
   login: string;
   isAdmin: boolean;
+  empresaId?: string | null;
+  empresaNome?: string;
   menus: string[];
 }
 
@@ -529,6 +615,8 @@ export interface Usuario {
   login: string;
   ativo: boolean;
   isAdmin: boolean;
+  empresaId?: string | null;
+  empresaNome?: string;
   ultimoAcesso?: string;
   menus: string[];
   dataCadastro: string;
@@ -540,6 +628,7 @@ export interface UsuarioCreate {
   senha: string;
   ativo: boolean;
   isAdmin: boolean;
+  empresaId?: string | null;
   menus: string[];
 }
 
@@ -549,6 +638,7 @@ export interface UsuarioUpdate {
   senha?: string | null;
   ativo: boolean;
   isAdmin: boolean;
+  empresaId?: string | null;
   menus: string[];
 }
 
