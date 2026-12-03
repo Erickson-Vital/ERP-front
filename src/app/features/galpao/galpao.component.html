@@ -1,0 +1,110 @@
+@if (erro) {
+  <div class="alert alert-error">{{ erro }}</div>
+}
+
+<div class="galpao">
+  <!-- Coluna esquerda: números e estoque por produto -->
+  <aside class="lado">
+    <section class="bloco numeros">
+      <span class="eyebrow cheia">Números do estoque</span>
+      <div><span class="eyebrow">Unidades</span><strong class="mono">{{ totalUnidades | number:'1.0-0' }}</strong><small>em {{ baias.length }} posições</small></div>
+      <div><span class="eyebrow">Ocupação</span><strong class="mono">{{ ocupacao }}%</strong><small>da capacidade máx.</small></div>
+      <div><span class="eyebrow">Alertas</span><strong class="mono" [class.ruim]="abaixoMinimo > 0">{{ abaixoMinimo }}</strong><small>abaixo do mínimo</small></div>
+      <div><span class="eyebrow">Na fila</span><strong class="mono">{{ fila.length }}</strong><small>pedidos em aberto</small></div>
+    </section>
+
+    <section class="bloco">
+      <span class="eyebrow">Estoque por produto</span>
+      @for (item of listaLateral; track item.b.chave) {
+        <button type="button" class="produto" [class.sel]="item.i === indiceSelecionado" (click)="selecionar(item.i)">
+          <span class="produto-linha">
+            <span class="produto-nome"><span class="mono" [style.color]="item.b.cor">{{ item.b.codigo }}</span> {{ item.b.descricao }}</span>
+            <strong class="mono">{{ item.b.quantidade | number:'1.0-2' }}</strong>
+          </span>
+          <span class="nivel">
+            <span class="nivel-cheio" [style.width.%]="nivel(item.b)" [style.background]="item.b.abaixoMinimo ? 'var(--bad)' : item.b.cor"></span>
+            @if (item.b.minimo > 0) { <span class="nivel-min" [style.left.%]="marcaMinimo(item.b)"></span> }
+          </span>
+          <span class="produto-rodape">
+            <span>{{ item.b.armazem }}</span>
+            @if (item.b.abaixoMinimo) { <span class="badge badge-red">Abaixo do mínimo</span> }
+          </span>
+        </button>
+      } @empty {
+        @if (!carregando) { <p class="vazio">Nenhum produto com estoque cadastrado.</p> }
+      }
+    </section>
+  </aside>
+
+  <!-- Centro: a cena 3D -->
+  <section class="centro">
+    <div class="palco" #palco>
+      <span class="dica mono">Arraste para girar · role para aproximar · clique num palete</span>
+      @if (carregando) { <div class="carregando mono">Montando o galpão…</div> }
+      @if (semWebgl) { <div class="carregando">Este navegador não conseguiu abrir a visualização 3D.</div> }
+      @if (hover) {
+        <div class="tooltip" [style.left.px]="hover.x" [style.top.px]="hover.y">
+          <strong><span class="mono" [style.color]="hover.baia.cor">{{ hover.baia.codigo }}</span> {{ hover.baia.descricao }}</strong>
+          <span>{{ hover.baia.quantidade | number:'1.0-2' }} un · {{ hover.baia.armazem }}</span>
+        </div>
+      }
+    </div>
+    <div class="controles">
+      <div class="grupo-botoes" role="group" aria-label="Câmera">
+        <button type="button" [class.on]="vista === 'geral'" (click)="irPara('geral')">Geral</button>
+        <button type="button" [class.on]="vista === 'estoque'" (click)="irPara('estoque')">Estoque</button>
+        <button type="button" [class.on]="vista === 'docas'" (click)="irPara('docas')">Docas</button>
+      </div>
+      <div class="grupo-botoes">
+        <button type="button" [class.on]="girando" [attr.aria-pressed]="girando" (click)="alternarGiro()">{{ girando ? 'Pausar giro' : 'Girar' }}</button>
+      </div>
+    </div>
+    @if (foraDoMapa > 0) {
+      <p class="aviso">O galpão mostra as primeiras 48 posições. Outras {{ foraDoMapa }} aparecem só na tela de Estoque.</p>
+    }
+  </section>
+
+  <!-- Coluna direita: detalhe selecionado e fila de expedição -->
+  <aside class="lado">
+    @if (selecionada) {
+      <section class="bloco detalhe">
+        <div class="detalhe-topo">
+          <span class="eyebrow">Posição selecionada</span>
+          <button type="button" class="fechar" (click)="fecharDetalhe()" aria-label="Fechar detalhe">×</button>
+        </div>
+        <span class="mono codigo" [style.color]="selecionada.cor">{{ selecionada.codigo }}</span>
+        <strong class="detalhe-nome">{{ selecionada.descricao }}</strong>
+        <span class="detalhe-armazem">{{ selecionada.armazem }}</span>
+        <div class="detalhe-num">
+          <div><span class="eyebrow">Atual</span><strong class="mono" [class.ruim]="selecionada.abaixoMinimo">{{ selecionada.quantidade | number:'1.0-2' }}</strong></div>
+          <div><span class="eyebrow">Mínimo</span><strong class="mono">{{ selecionada.minimo | number:'1.0-2' }}</strong></div>
+          <div><span class="eyebrow">Máximo</span><strong class="mono">{{ selecionada.maximo ? (selecionada.maximo | number:'1.0-2') : '—' }}</strong></div>
+        </div>
+        <span class="nivel grande">
+          <span class="nivel-cheio" [style.width.%]="nivel(selecionada)" [style.background]="selecionada.abaixoMinimo ? 'var(--bad)' : selecionada.cor"></span>
+          @if (selecionada.minimo > 0) { <span class="nivel-min" [style.left.%]="marcaMinimo(selecionada)"></span> }
+        </span>
+        <div class="detalhe-acoes">
+          <a class="btn btn-sm" routerLink="/gestao-estoque">Movimentar</a>
+          @if (selecionada.abaixoMinimo) { <a class="btn btn-secondary btn-sm" routerLink="/pedidos-compra">Comprar</a> }
+        </div>
+      </section>
+    }
+
+    <section class="bloco">
+      <div class="fila-topo"><span class="eyebrow">Fila de expedição</span><span class="mono contagem">{{ fila.length }} pedidos</span></div>
+      @for (p of fila; track p.id) {
+        <div class="pedido">
+          <div class="pedido-linha">
+            <span><span class="mono apagado">{{ p.numero }}</span> <strong>{{ p.clienteNome || 'Cliente' }}</strong></span>
+            <span class="badge badge-blue">Aberto</span>
+          </div>
+          <span class="pedido-sub"><span class="mono">{{ itensPedido(p) | number:'1.0-0' }} un</span> · {{ p.totalLiquido | currency:'BRL':'symbol':'1.0-0' }} · {{ p.dataEmissao | date:'dd/MM' }}</span>
+        </div>
+      } @empty {
+        @if (!carregando) { <p class="vazio">Nenhum pedido aguardando expedição.</p> }
+      }
+      <a class="ver-todos" routerLink="/pedidos-venda">Ver pedidos de venda <app-icone nome="seta" [tamanho]="14" /></a>
+    </section>
+  </aside>
+</div>

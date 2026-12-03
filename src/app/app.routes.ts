@@ -15,6 +15,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/painel/painel.component').then(m => m.PainelComponent)
   },
   {
+    path: 'galpao',
+    canActivate: guard,
+    data: { menu: 'galpao' },
+    loadComponent: () => import('./features/galpao/galpao.component').then(m => m.GalpaoComponent)
+  },
+  {
     path: 'clientes',
     canActivate: guard,
     data: { menu: 'clientes' },
