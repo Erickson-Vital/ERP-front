@@ -46,6 +46,8 @@ export class AuthService {
     if (!this.sessao) return false;
     if (this.sessao.isAdmin) return true;
     if (menu === 'roteiro' && this.sessao.menus.indexOf('processos') >= 0) return true;
+    // O Galpão 3D é uma visão do estoque: quem vê o estoque vê o galpão.
+    if (menu === 'galpao') return this.sessao.menus.indexOf('estoque') >= 0;
     return this.sessao.menus.indexOf(menu) >= 0;
   }
 }

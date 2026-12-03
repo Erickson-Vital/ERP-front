@@ -16,6 +16,7 @@ export interface MenuItem {
 
 export const MENUS: MenuItem[] = [
   { codigo: 'painel', label: 'Painel', route: '/painel', icon: '📊', grupo: 'Geral' },
+  { codigo: 'galpao', label: 'Galpão 3D', route: '/galpao', icon: '🏗️', grupo: 'Geral' },
 
   { codigo: 'clientes', label: 'Clientes', route: '/clientes', icon: '👥', grupo: 'Cadastros' },
   { codigo: 'fornecedores', label: 'Fornecedores', route: '/fornecedores', icon: '🏭', grupo: 'Cadastros' },

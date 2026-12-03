@@ -102,9 +102,9 @@ import { Processo, ProcessoCreate } from '../../core/models';
     </div>
     `,
     styles: [`
-    .dica { margin-top: 1rem; font-size: .85rem; color: #5b6b7c; background:#f3f6fa;
-            border-left:3px solid #6b8cae; padding:.6rem .8rem; border-radius:6px; }
-    .total-geral { font-size: .85rem; color:#4a5a6a; }
+    .dica { margin-top: 1rem; font-size: .85rem; color: var(--muted); background:var(--surface-2);
+            border-left:3px solid var(--line-2); padding:.6rem .8rem; border-radius:6px; }
+    .total-geral { font-size: .85rem; color:var(--text-2); }
   `]
 })
 export class ProcessosComponent implements OnInit {

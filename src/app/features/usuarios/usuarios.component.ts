@@ -21,7 +21,8 @@ export class UsuariosComponent implements OnInit {
   editando: Usuario | null = null;
   formNovo = false;
 
-  menusDisponiveis: MenuItem[] = MENUS.filter(m => m.codigo !== 'usuarios' && m.codigo !== 'auditoria');
+  // 'galpao' não é um menu do backend: o acesso vem junto com 'estoque'.
+  menusDisponiveis: MenuItem[] = MENUS.filter(m => m.codigo !== 'usuarios' && m.codigo !== 'auditoria' && m.codigo !== 'galpao');
 
   form: UsuarioCreate = this.blank();
   menusSelecionados: string[] = [];
