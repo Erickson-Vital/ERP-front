@@ -1,6 +1,6 @@
 .subtitulo {
   margin: 4px 0 0;
-  color: #64748b;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -8,7 +8,7 @@
 .tabs-bar {
   display: flex;
   gap: 8px;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--line);
   margin-bottom: 20px;
   flex-wrap: wrap;
 }
@@ -17,7 +17,7 @@
   padding: 10px 20px;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -28,14 +28,14 @@
 }
 
 .tab-btn:hover {
-  color: #1e293b;
-  background: #f8fafc;
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 .tab-btn.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
-  background: #eff6ff;
+  color: var(--link);
+  border-bottom-color: var(--primary);
+  background: var(--info-soft);
 }
 
 .tab-content {
@@ -49,16 +49,16 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: var(--ok-soft);
+  border: 1px solid var(--ok-line);
   border-radius: 10px;
   margin-bottom: 18px;
   flex-wrap: wrap;
 }
 
 .status-banner.inativo {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: var(--bad-soft);
+  border-color: var(--bad-line);
 }
 
 .status-info {
@@ -69,7 +69,7 @@
 }
 
 .status-desc {
-  color: #475569;
+  color: var(--text-2);
   font-size: 13px;
 }
 
@@ -96,7 +96,7 @@
 
 .form-group textarea {
   padding: 9px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-2);
   border-radius: 8px;
   font-size: 14px;
   font-family: inherit;
@@ -105,8 +105,8 @@
 
 .form-group textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 /* Select com botão de engrenagem ao lado */
@@ -126,21 +126,21 @@
   align-items: center;
   justify-content: center;
   padding: 0 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-2);
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--surface-2);
   cursor: pointer;
   font-size: 16px;
   transition: all 0.15s;
 }
 
 .btn-gear:hover {
-  background: #e2e8f0;
-  border-color: #94a3b8;
+  background: var(--surface-3);
+  border-color: var(--line-2);
 }
 
 .footer-actions {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--line);
   padding-top: 18px;
   margin-top: 24px;
 }
@@ -149,7 +149,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -158,7 +158,7 @@
 }
 
 .modal-box {
-  background: #fff;
+  background: var(--surface);
   border-radius: 12px;
   width: 100%;
   max-width: 500px;
@@ -173,28 +173,28 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line);
 }
 
 .modal-header h3 {
   margin: 0;
   font-size: 16px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .btn-close {
   border: none;
   background: transparent;
   font-size: 18px;
-  color: #64748b;
+  color: var(--muted);
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 6px;
 }
 
 .btn-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .modal-body {
@@ -211,7 +211,7 @@
 .nova-opcao-row input {
   flex: 1;
   padding: 8px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-2);
   border-radius: 8px;
   font-size: 14px;
 }
@@ -231,21 +231,21 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 
 .opcao-nome {
   font-weight: 500;
-  color: #334155;
+  color: var(--text-2);
   word-break: break-word;
 }
 
 .input-edicao {
   flex: 1;
   padding: 6px 10px;
-  border: 1px solid #2563eb;
+  border: 1px solid var(--primary);
   border-radius: 6px;
   font-size: 14px;
 }
@@ -259,12 +259,12 @@
 .empty-modal {
   text-align: center;
   padding: 20px;
-  color: #94a3b8;
+  color: var(--faint);
 }
 
 .modal-footer {
   padding: 12px 20px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: flex-end;
 }
@@ -273,9 +273,9 @@
 .aviso-kit {
   margin-top: 1rem;
   font-size: .85rem;
-  color: #4a3a72;
-  background: #f2eefb;
-  border-left: 3px solid #8e6fd0;
+  color: var(--purple);
+  background: var(--purple-soft);
+  border-left: 3px solid var(--purple);
   padding: .65rem .9rem;
   border-radius: 6px;
 }

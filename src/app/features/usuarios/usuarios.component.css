@@ -1,7 +1,7 @@
 .panel { margin-bottom: 16px; }
 
 .menus-block { margin-top: 16px; }
-.menus-block label { font-weight: 500; font-size: 13px; color: #475569; display: block; margin-bottom: 8px; }
+.menus-block label { font-weight: 500; font-size: 13px; color: var(--text-2); display: block; margin-bottom: 8px; }
 
 .menus-grid {
   display: grid;
@@ -14,25 +14,25 @@
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 8px;
   cursor: pointer;
-  background: #f8fafc;
+  background: var(--surface-2);
   font-size: 13px !important;
   margin-bottom: 0 !important;
   transition: background 0.15s, border-color 0.15s;
 }
-.menu-chip:hover { border-color: #2563eb; }
-.menu-chip:has(input:checked) { background: #dbeafe; border-color: #2563eb; }
+.menu-chip:hover { border-color: var(--primary); }
+.menu-chip:has(input:checked) { background: var(--info-soft); border-color: var(--primary); }
 
 .menu-tag {
   display: inline-block;
-  background: #eef2ff;
-  color: #4338ca;
+  background: var(--info-soft);
+  color: var(--link);
   border-radius: 999px;
   padding: 2px 10px;
   font-size: 11px;
   margin: 2px;
   font-weight: 500;
 }
-.muted { color: #94a3b8; }
+.muted { color: var(--faint); }

@@ -27,6 +27,8 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/archivo/wght.css",
+              "node_modules/@fontsource-variable/jetbrains-mono/wght.css",
               "src/styles.css"
             ],
             "scripts": []

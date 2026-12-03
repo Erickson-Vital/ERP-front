@@ -7,13 +7,17 @@
 @if (!ehLogin && menu.length > 0) {
   <div class="layout">
     <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-icon">🏢</span>
-        <span class="brand-text">ERP</span>
-      </div>
-      <nav>
+      <a class="brand" routerLink="/painel">
+        <span class="brand-logo listra" aria-hidden="true"></span>
+        <span class="brand-texto">
+          <strong>VÉRTICE</strong>
+          <small class="eyebrow">ERP industrial</small>
+        </span>
+      </a>
+
+      <nav aria-label="Menu principal">
         @for (g of grupos; track g.nome) {
-          <div class="nav-grupo">{{ g.nome }}</div>
+          <div class="nav-grupo eyebrow">{{ g.nome }}</div>
           @for (item of g.itens; track item.codigo) {
             @if (item.filhos?.length) {
               <div class="nav-item-wrapper">
@@ -21,31 +25,27 @@
                   [routerLink]="item.route"
                   [class.active]="itemPaiAtivo(item)"
                   (click)="submenusAbertos[item.codigo] = true"
-                  class="nav-item nav-item-has-sub"
+                  class="nav-item"
                 >
-                  <span class="nav-item-left">
-                    <span class="icon">{{ item.icon }}</span>
-                    <span>{{ item.label }}</span>
-                  </span>
+                  <app-icone [nome]="item.codigo" />
+                  <span class="nav-label">{{ item.label }}</span>
                   <button
                     type="button"
                     class="btn-submenu-toggle"
+                    [class.aberto]="submenuEstaAberto(item.codigo)"
                     (click)="alternarSubmenu(item.codigo, $event)"
-                    title="Expandir / Recolher sub-menu"
+                    [attr.aria-expanded]="submenuEstaAberto(item.codigo)"
+                    aria-label="Expandir ou recolher sub-menu"
                   >
-                    {{ submenuEstaAberto(item.codigo) ? '▾' : '▸' }}
+                    <app-icone nome="chevron" [tamanho]="14" />
                   </button>
                 </a>
 
                 @if (submenuEstaAberto(item.codigo)) {
                   <div class="nav-sublista">
                     @for (sub of item.filhos; track sub.route) {
-                      <a
-                        [routerLink]="sub.route"
-                        routerLinkActive="active"
-                        class="nav-subitem"
-                      >
-                        <span class="sub-icon">{{ sub.icon }}</span>
+                      <a [routerLink]="sub.route" routerLinkActive="active" class="nav-subitem">
+                        <app-icone [nome]="iconeSub(sub.route)" [tamanho]="15" />
                         <span>{{ sub.label }}</span>
                       </a>
                     }
@@ -53,39 +53,87 @@
                 }
               </div>
             } @else {
-              <a
-                [routerLink]="item.route"
-                routerLinkActive="active"
-                class="nav-item"
-              >
-                <span class="icon">{{ item.icon }}</span>
-                <span>{{ item.label }}</span>
+              <a [routerLink]="item.route" routerLinkActive="active" class="nav-item">
+                <app-icone [nome]="item.codigo" />
+                <span class="nav-label">{{ item.label }}</span>
+                @if (item.codigo === 'galpao') { <span class="badge badge-yellow nav-novo">3D</span> }
               </a>
             }
           }
         }
       </nav>
+
       <div class="sidebar-user">
-        <div class="user-info">
-          <span class="user-avatar">{{ (usuarioNome || '?')[0] }}</span>
-          <div class="user-text">
-            <strong>{{ usuarioNome }}</strong>
-            <small>{{ usuarioLogin }}{{ isAdmin ? ' • ADMIN' : '' }}</small>
-          </div>
+        <span class="user-avatar">{{ (usuarioNome || '?')[0] }}</span>
+        <div class="user-text">
+          <strong>{{ usuarioNome }}</strong>
+          <small>{{ usuarioLogin }}{{ isAdmin ? ' · Admin' : '' }}</small>
         </div>
-        <button class="btn-sair" (click)="sair()" title="Sair do sistema">Sair</button>
+        <button class="btn-icone" (click)="sair()" title="Sair do sistema" aria-label="Sair do sistema">
+          <app-icone nome="sair" [tamanho]="17" />
+        </button>
       </div>
     </aside>
+
     <main class="content">
       <header class="topbar">
-        <h1>Sistema ERP</h1>
-        <span class="topbar-user">Olá, {{ usuarioNome }}</span>
+        <div class="topbar-titulo">
+          <span class="eyebrow">{{ grupoAtual }}</span>
+          <h1>{{ tituloAtual }}</h1>
+        </div>
+
+        <button class="busca-gatilho" type="button" (click)="abrirBusca()">
+          <app-icone nome="busca" [tamanho]="16" />
+          <span>Ir para uma tela…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <button class="btn-icone" type="button" (click)="alternarTema()"
+                [attr.aria-label]="temaClaro ? 'Usar tema escuro' : 'Usar tema claro'"
+                [title]="temaClaro ? 'Tema escuro' : 'Tema claro'">
+          <app-icone [nome]="temaClaro ? 'lua' : 'sol'" [tamanho]="17" />
+        </button>
+
+        <span class="topbar-hora">
+          <span class="ao-vivo" aria-hidden="true"></span>
+          <span class="mono">{{ agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' }) }} · {{ agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }}</span>
+        </span>
       </header>
+
       <div class="page">
         <router-outlet></router-outlet>
       </div>
     </main>
   </div>
+
+  @if (buscaAberta) {
+    <div class="busca-fundo" (click)="fecharBusca()">
+      <div class="busca" role="dialog" aria-modal="true" aria-label="Busca rápida" (click)="$event.stopPropagation()">
+        <div class="busca-campo">
+          <app-icone nome="busca" [tamanho]="18" />
+          <input #campoBusca [value]="termo" (input)="termo = $any($event.target).value; filtrar()"
+                 placeholder="Buscar tela: pedidos, estoque, financeiro…" aria-label="Buscar tela" autocomplete="off" />
+          <kbd>Esc</kbd>
+        </div>
+        <div class="busca-lista" role="listbox">
+          @for (r of resultados; track r.route; let i = $index) {
+            <button type="button" class="busca-item" role="option" [class.sel]="i === selecionado"
+                    [attr.aria-selected]="i === selecionado" (mouseenter)="selecionado = i" (click)="irPara(r)">
+              <span class="busca-icone"><app-icone [nome]="r.icone" [tamanho]="16" /></span>
+              <span class="busca-label">{{ r.label }}</span>
+              <span class="busca-grupo eyebrow">{{ r.grupo }}</span>
+            </button>
+          } @empty {
+            <div class="empty">Nenhuma tela encontrada.</div>
+          }
+        </div>
+        <div class="busca-rodape eyebrow">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span>
+          <span><kbd>Enter</kbd> abrir</span>
+        </div>
+      </div>
+    </div>
+  }
 }
 
 <!-- Fallback: logado mas sem menu / rota de redirecionamento -->
