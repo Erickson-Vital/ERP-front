@@ -1,0 +1,162 @@
+@if (error) {
+  <div class="alert alert-error">{{ error }}</div>
+}
+
+@if (loading) {
+  <div class="kpis">
+    @for (i of [1, 2, 3, 4]; track i) { <div class="kpi esqueleto"></div> }
+  </div>
+}
+
+@if (!loading && d) {
+  <section class="boas-vindas entra">
+    <div>
+      <p class="ola">{{ saudacao }}{{ primeiroNome ? ', ' + primeiroNome : '' }}.</p>
+      <p class="resumo">
+        <strong>{{ d.vendas.pedidosAbertos }}</strong> pedidos de venda em aberto
+        @if (d.estoque.itensAbaixoMinimo > 0) {
+          e <strong class="ruim">{{ d.estoque.itensAbaixoMinimo }} {{ d.estoque.itensAbaixoMinimo === 1 ? 'produto' : 'produtos' }} abaixo do mínimo</strong>.
+        } @else {
+          e o estoque está todo acima do mínimo.
+        }
+      </p>
+    </div>
+    <div class="acoes">
+      <a class="btn btn-secondary" routerLink="/pedidos-venda">Ver pedidos</a>
+      <a class="btn" routerLink="/pedidos-venda">+ Novo pedido</a>
+    </div>
+  </section>
+
+  <!-- Indicadores principais (contagem animada) -->
+  <section class="kpis">
+    <article class="kpi entra d1">
+      <div class="kpi-topo"><span class="eyebrow">A receber</span><span class="badge badge-blue">Aberto</span></div>
+      <strong class="kpi-valor mono">{{ n(d.financeiro.aReceberAberto) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub">{{ d.financeiro.aReceberVencido | currency:'BRL':'symbol':'1.0-0' }} vencido</span>
+      <div class="trilho"><div class="trilho-cheio azul" [style.width.%]="100 - pct(d.financeiro.aReceberVencido, d.financeiro.aReceberAberto)"></div></div>
+    </article>
+    <article class="kpi entra d2">
+      <div class="kpi-topo"><span class="eyebrow">A pagar</span><span class="badge badge-orange">Aberto</span></div>
+      <strong class="kpi-valor mono">{{ n(d.financeiro.aPagarAberto) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub">{{ d.financeiro.aPagarVencido | currency:'BRL':'symbol':'1.0-0' }} vencido</span>
+      <div class="trilho"><div class="trilho-cheio laranja" [style.width.%]="100 - pct(d.financeiro.aPagarVencido, d.financeiro.aPagarAberto)"></div></div>
+    </article>
+    <article class="kpi entra d3">
+      <div class="kpi-topo">
+        <span class="eyebrow">Saldo previsto</span>
+        <span class="badge" [class.badge-green]="d.financeiro.saldoPrevisto >= 0" [class.badge-red]="d.financeiro.saldoPrevisto < 0">
+          {{ d.financeiro.saldoPrevisto >= 0 ? 'Positivo' : 'Negativo' }}
+        </span>
+      </div>
+      <strong class="kpi-valor mono" [class.ruim]="d.financeiro.saldoPrevisto < 0">{{ n(d.financeiro.saldoPrevisto) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub">{{ d.financeiro.saldoContas | currency:'BRL':'symbol':'1.0-0' }} em contas hoje</span>
+      <div class="trilho"><div class="trilho-cheio verde" style="width: 100%"></div></div>
+    </article>
+    <article class="kpi kpi-destaque entra d4">
+      <div class="kpi-topo"><span class="eyebrow">Faturado no mês</span><span class="badge badge-yellow">Vendas</span></div>
+      <strong class="kpi-valor mono">{{ n(d.vendas.totalFaturadoMes) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub">{{ d.vendas.pedidosFaturados }} pedidos · ticket médio {{ d.vendas.ticketMedio | currency:'BRL':'symbol':'1.0-0' }}</span>
+      <div class="trilho"><div class="trilho-cheio amarelo" style="width: 100%"></div></div>
+    </article>
+  </section>
+
+  <section class="grade">
+    <!-- Galpão em miniatura -->
+    <article class="card galpao-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">Galpão ao vivo</span>
+          <h2>Seu estoque, em 3D</h2>
+        </div>
+        <a class="btn" routerLink="/galpao">Abrir galpão <app-icone nome="seta" [tamanho]="16" /></a>
+      </div>
+      <a class="galpao-mini" routerLink="/galpao" aria-label="Abrir o galpão em 3D">
+        <img src="galpao-iso.svg" alt="" />
+      </a>
+      <div class="mini-stats">
+        <span><strong class="mono">{{ d.estoque.totalProdutos }}</strong> produtos</span>
+        <span><strong class="mono">{{ d.estoque.movimentacoesHoje }}</strong> movimentações hoje</span>
+        <span><strong class="mono" [class.ruim]="d.estoque.itensAbaixoMinimo > 0">{{ d.estoque.itensAbaixoMinimo }}</strong> alertas</span>
+        <span><strong class="mono">{{ d.estoque.valorTotalEstoque | currency:'BRL':'symbol':'1.0-0' }}</strong> em estoque</span>
+      </div>
+    </article>
+
+    <!-- Gráfico mensal -->
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">{{ serie === 'vendas' ? 'Vendas' : 'Compras' }} por mês</span>
+          <h2 class="mono">{{ totalSerie | currency:'BRL':'symbol':'1.0-0' }}</h2>
+        </div>
+        <div class="alternador" role="group" aria-label="Escolher série">
+          <button type="button" [class.on]="serie === 'vendas'" [attr.aria-pressed]="serie === 'vendas'" (click)="serie = 'vendas'">Vendas</button>
+          <button type="button" [class.on]="serie === 'compras'" [attr.aria-pressed]="serie === 'compras'" (click)="serie = 'compras'">Compras</button>
+        </div>
+      </div>
+      @if (pontos.length) {
+        <div class="grafico">
+          @for (p of pontos; track serie + p.mes; let i = $index; let ult = $last) {
+            <div class="coluna">
+              <span class="coluna-valor mono">{{ curto(p.valor) }}</span>
+              <div class="barra" [class.atual]="ult" [class.compra]="serie === 'compras'"
+                   [style.height.%]="altura(p.valor)" [style.animation-delay.s]="i * 0.05"></div>
+              <span class="coluna-mes mono">{{ p.mes }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty">Sem movimento nos últimos meses.</div>
+      }
+    </article>
+  </section>
+
+  <section class="grade">
+    <!-- Alertas de estoque -->
+    <article class="card">
+      <div class="card-header">
+        <div><span class="eyebrow">Atenção hoje</span><h2>Abaixo do mínimo</h2></div>
+        <a class="btn btn-secondary btn-sm" routerLink="/estoque">Ver estoque</a>
+      </div>
+      @for (p of d.produtosAbaixoMinimo; track p.produtoId + (p.armazemNome || '')) {
+        <div class="alerta">
+          <span class="alerta-icone"><app-icone nome="alerta" [tamanho]="16" /></span>
+          <div class="alerta-texto">
+            <strong>{{ p.produtoDescricao || '—' }}</strong>
+            <span>{{ p.armazemNome || 'Sem armazém' }}</span>
+            <div class="trilho"><div class="trilho-cheio vermelho" [style.width.%]="pct(p.quantidadeAtual, p.quantidadeMinima)"></div></div>
+          </div>
+          <span class="alerta-num mono"><strong class="ruim">{{ p.quantidadeAtual | number:'1.0-2' }}</strong> / {{ p.quantidadeMinima | number:'1.0-2' }}</span>
+        </div>
+      } @empty {
+        <div class="empty">Todos os produtos acima do mínimo.</div>
+      }
+    </article>
+
+    <!-- Próximos vencimentos -->
+    <article class="card">
+      <div class="card-header">
+        <div><span class="eyebrow">Próximos 15 dias</span><h2>Vencimentos</h2></div>
+        <a class="btn btn-secondary btn-sm" routerLink="/financeiro">Financeiro</a>
+      </div>
+      @if (d.proximosVencimentos.length) {
+        <div class="rolagem">
+          <table class="table">
+            <thead><tr><th>Descrição</th><th>Tipo</th><th>Vencimento</th><th>Valor</th></tr></thead>
+            <tbody>
+              @for (c of d.proximosVencimentos; track c.id) {
+                <tr>
+                  <td>{{ c.descricao }}</td>
+                  <td><span class="badge" [ngClass]="c.tipo === 2 ? 'badge-blue' : 'badge-orange'">{{ c.tipo === 2 ? 'Receber' : 'Pagar' }}</span></td>
+                  <td class="mono" [class.ruim]="c.vencida">{{ c.vencimento | date:'dd/MM/yyyy' }}</td>
+                  <td class="mono">{{ c.valorAberto | currency:'BRL' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty">Nenhum título nos próximos 15 dias.</div>
+      }
+    </article>
+  </section>
+}
