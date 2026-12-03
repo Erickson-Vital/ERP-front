@@ -11,7 +11,7 @@
         <span class="brand-logo listra" aria-hidden="true"></span>
         <span class="brand-texto">
           <strong>VÉRTICE</strong>
-          <small class="eyebrow">ERP industrial</small>
+          <small class="eyebrow">Gestão empresarial</small>
         </span>
       </a>
 
@@ -56,7 +56,6 @@
               <a [routerLink]="item.route" routerLinkActive="active" class="nav-item">
                 <app-icone [nome]="item.codigo" />
                 <span class="nav-label">{{ item.label }}</span>
-                @if (item.codigo === 'galpao') { <span class="badge badge-yellow nav-novo">3D</span> }
               </a>
             }
           }

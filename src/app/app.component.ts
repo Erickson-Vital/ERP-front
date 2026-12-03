@@ -44,7 +44,9 @@ export class AppComponent implements OnInit, OnDestroy {
   constructor(private auth: AuthService, private api: ApiService, private router: Router) {}
 
   ngOnInit() {
-    try { this.temaClaro = localStorage.getItem(CHAVE_TEMA) === 'claro'; } catch {}
+    // Neste tema o padrão é o claro; o botão do topo liga o escuro.
+    this.temaClaro = true;
+    try { this.temaClaro = localStorage.getItem(CHAVE_TEMA) !== 'escuro'; } catch {}
     this.aplicarTema();
 
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
@@ -74,8 +76,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private aplicarTema() {
     const raiz = document.documentElement;
-    if (this.temaClaro) raiz.setAttribute('data-theme', 'claro');
-    else raiz.removeAttribute('data-theme');
+    if (this.temaClaro) raiz.removeAttribute('data-theme');
+    else raiz.setAttribute('data-theme', 'escuro');
   }
 
   // ---------- Menu ----------

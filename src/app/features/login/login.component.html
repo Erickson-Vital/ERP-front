@@ -1,0 +1,57 @@
+<div class="tela">
+  <div class="aurora" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+  </div>
+
+  <header class="topo">
+    <span class="logo" aria-hidden="true">V</span>
+    <span class="nome">Vértice</span>
+  </header>
+
+  <main class="centro">
+    <form class="cartao" (ngSubmit)="entrar()" novalidate>
+      <div class="cabeca">
+        <h1>Bem-vindo de volta</h1>
+        <p class="sub">Entre com o usuário e a senha da sua empresa.</p>
+      </div>
+
+      <div class="campo">
+        <label for="login">Usuário</label>
+        <input id="login" [(ngModel)]="login" name="login" autocomplete="username"
+               autocapitalize="none" spellcheck="false" autofocus placeholder="seu.usuario" />
+      </div>
+
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <div class="campo-senha">
+          <input id="senha" [(ngModel)]="senha" name="senha"
+                 [type]="mostrarSenha ? 'text' : 'password'" autocomplete="current-password" />
+          <button type="button" class="ver-senha" (click)="mostrarSenha = !mostrarSenha"
+                  [attr.aria-pressed]="mostrarSenha">
+            {{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+      </div>
+
+      @if (error) {
+        <p class="erro" role="alert">{{ error }}</p>
+      }
+
+      <button class="entrar" type="submit" [disabled]="carregando">
+        {{ carregando ? 'Entrando…' : 'Entrar' }}
+      </button>
+
+      <p class="ajuda">Esqueceu a senha? Peça uma nova ao administrador do sistema.</p>
+    </form>
+
+    <ul class="recursos" aria-label="O que o sistema faz">
+      <li><span class="ponto p1"></span>Vendas e compras</li>
+      <li><span class="ponto p2"></span>Estoque e produção</li>
+      <li><span class="ponto p3"></span>Financeiro integrado</li>
+    </ul>
+  </main>
+
+  <p class="rodape">© {{ ano }} Vértice · Gestão empresarial</p>
+</div>

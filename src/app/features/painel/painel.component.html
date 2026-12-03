@@ -1,0 +1,172 @@
+@if (error) {
+  <div class="alert alert-error">{{ error }}</div>
+}
+
+@if (loading) {
+  <div class="esqueleto heroi-esq"></div>
+}
+
+@if (!loading && d) {
+  <!-- Banner -->
+  <section class="heroi">
+    <div class="heroi-texto">
+      <span class="heroi-data">{{ hoje | date:"EEEE, d 'de' MMMM" }}</span>
+      <h2>{{ saudacao }}{{ primeiroNome ? ', ' + primeiroNome : '' }}</h2>
+      <p>O saldo previsto da empresa para os próximos dias é</p>
+      <strong class="heroi-valor mono">{{ n(d.financeiro.saldoPrevisto) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <div class="heroi-chips">
+        <span>Em contas <b class="mono">{{ d.financeiro.saldoContas | currency:'BRL':'symbol':'1.0-0' }}</b></span>
+        <span>Recebido no mês <b class="mono">{{ d.financeiro.recebidoNoMes | currency:'BRL':'symbol':'1.0-0' }}</b></span>
+        <span>Pago no mês <b class="mono">{{ d.financeiro.pagoNoMes | currency:'BRL':'symbol':'1.0-0' }}</b></span>
+      </div>
+    </div>
+    <div class="heroi-acoes">
+      <a class="btn-branco" routerLink="/pedidos-venda">+ Novo pedido</a>
+      <a class="btn-vidro" routerLink="/financeiro">Abrir financeiro</a>
+    </div>
+    <span class="anel a1" aria-hidden="true"></span>
+    <span class="anel a2" aria-hidden="true"></span>
+  </section>
+
+  <!-- Indicadores -->
+  <section class="kpis">
+    <article class="kpi">
+      <span class="kpi-icone azul"><app-icone nome="financeiro" [tamanho]="20" /></span>
+      <span class="eyebrow">A receber</span>
+      <strong class="mono">{{ n(d.financeiro.aReceberAberto) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub" [class.ruim]="d.financeiro.aReceberVencido > 0">{{ d.financeiro.aReceberVencido | currency:'BRL':'symbol':'1.0-0' }} vencido</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-icone laranja"><app-icone nome="pedidos-compra" [tamanho]="20" /></span>
+      <span class="eyebrow">A pagar</span>
+      <strong class="mono">{{ n(d.financeiro.aPagarAberto) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub" [class.ruim]="d.financeiro.aPagarVencido > 0">{{ d.financeiro.aPagarVencido | currency:'BRL':'symbol':'1.0-0' }} vencido</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-icone roxo"><app-icone nome="pedidos-venda" [tamanho]="20" /></span>
+      <span class="eyebrow">Faturado no mês</span>
+      <strong class="mono">{{ n(d.vendas.totalFaturadoMes) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub">Ticket médio {{ d.vendas.ticketMedio | currency:'BRL':'symbol':'1.0-0' }}</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-icone verde"><app-icone nome="estoque" [tamanho]="20" /></span>
+      <span class="eyebrow">Valor em estoque</span>
+      <strong class="mono">{{ n(d.estoque.valorTotalEstoque) | currency:'BRL':'symbol':'1.0-0' }}</strong>
+      <span class="kpi-sub">{{ d.estoque.totalProdutos }} produtos · {{ d.estoque.movimentacoesHoje }} movimentos hoje</span>
+    </article>
+  </section>
+
+  <section class="grade">
+    <!-- Linhas: vendas x compras -->
+    <article class="card grafico-card">
+      <div class="card-header">
+        <div><span class="eyebrow">Últimos meses</span><h2>Vendas e compras</h2></div>
+        <div class="legenda">
+          <span><i class="cor-v"></i>Vendas</span>
+          <span><i class="cor-c"></i>Compras</span>
+        </div>
+      </div>
+      @if (grafico) {
+        <div class="grafico" (mouseleave)="ponto = -1">
+          <svg [attr.viewBox]="'0 0 ' + largura + ' ' + altura" preserveAspectRatio="none" role="img" aria-label="Gráfico de vendas e compras por mês">
+            <defs>
+              <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4ff5" stop-opacity="0.28"/><stop offset="1" stop-color="#5b4ff5" stop-opacity="0"/></linearGradient>
+              <linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c084fc" stop-opacity="0.2"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></linearGradient>
+            </defs>
+            @for (g of grafico.guias; track g.y) {
+              <line class="guia" x1="0" [attr.x2]="largura" [attr.y1]="g.y" [attr.y2]="g.y"/>
+            }
+            <path class="area" [attr.d]="grafico.areaCompras" fill="url(#gc)"/>
+            <path class="area" [attr.d]="grafico.areaVendas" fill="url(#gv)"/>
+            <path class="linha linha-c" [attr.d]="grafico.linhaCompras" pathLength="1"/>
+            <path class="linha linha-v" [attr.d]="grafico.linhaVendas" pathLength="1"/>
+            @if (ponto >= 0) {
+              <line class="mira" [attr.x1]="grafico.pontos[ponto].x" [attr.x2]="grafico.pontos[ponto].x" y1="10" y2="200"/>
+            }
+          </svg>
+          <div class="pontos">
+            @for (p of grafico.pontos; track p.mes; let i = $index) {
+              <button type="button" class="coluna" (mouseenter)="ponto = i" (focus)="ponto = i"
+                      [attr.aria-label]="p.mes + ': vendas ' + curto(p.vendas) + ', compras ' + curto(p.compras)">
+                <span class="mes">{{ p.mes }}</span>
+              </button>
+            }
+          </div>
+          @if (ponto >= 0) {
+            <div class="dica" [style.left.%]="(grafico.pontos[ponto].x / largura) * 100">
+              <strong>{{ grafico.pontos[ponto].mes }}</strong>
+              <span><i class="cor-v"></i>{{ grafico.pontos[ponto].vendas | currency:'BRL':'symbol':'1.0-0' }}</span>
+              <span><i class="cor-c"></i>{{ grafico.pontos[ponto].compras | currency:'BRL':'symbol':'1.0-0' }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty">Sem movimento nos últimos meses.</div>
+      }
+    </article>
+
+    <!-- Rosca de pedidos -->
+    <article class="card rosca-card">
+      <div class="card-header"><div><span class="eyebrow">Pedidos de venda</span><h2>Situação</h2></div></div>
+      <div class="rosca">
+        <svg viewBox="0 0 140 140" aria-hidden="true">
+          <circle class="trilho" cx="70" cy="70" r="54"/>
+          <circle class="arco" cx="70" cy="70" r="54" pathLength="100"
+                  [attr.stroke-dasharray]="(pctFaturados * progresso) + ' 100'"/>
+        </svg>
+        <div class="rosca-centro">
+          <strong class="mono">{{ totalPedidos }}</strong>
+          <span>pedidos</span>
+        </div>
+      </div>
+      <div class="rosca-legenda">
+        <div><i class="cor-v"></i><span>Faturados</span><b class="mono">{{ d.vendas.pedidosFaturados }}</b></div>
+        <div><i class="cor-trilho"></i><span>Em aberto</span><b class="mono">{{ d.vendas.pedidosAbertos }}</b></div>
+      </div>
+      <a class="btn btn-secondary btn-sm cheio" routerLink="/pedidos-venda">Ver pedidos</a>
+    </article>
+  </section>
+
+  <section class="grade-2">
+    <article class="card">
+      <div class="card-header">
+        <div><span class="eyebrow">Estoque</span><h2>Abaixo do mínimo</h2></div>
+        <a class="btn btn-secondary btn-sm" routerLink="/estoque">Ver estoque</a>
+      </div>
+      @for (p of d.produtosAbaixoMinimo; track p.produtoId + (p.armazemNome || '')) {
+        <div class="item">
+          <span class="item-icone"><app-icone nome="alerta" [tamanho]="16" /></span>
+          <div class="item-texto">
+            <strong>{{ p.produtoDescricao || '—' }}</strong>
+            <span>{{ p.armazemNome || 'Sem armazém' }}</span>
+            <div class="barra"><div class="barra-cheia" [style.width.%]="pct(p.quantidadeAtual, p.quantidadeMinima)"></div></div>
+          </div>
+          <span class="item-num mono"><b class="ruim">{{ p.quantidadeAtual | number:'1.0-2' }}</b> / {{ p.quantidadeMinima | number:'1.0-2' }}</span>
+        </div>
+      } @empty {
+        <div class="empty">Todos os produtos acima do mínimo.</div>
+      }
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <div><span class="eyebrow">Próximos 15 dias</span><h2>Vencimentos</h2></div>
+        <a class="btn btn-secondary btn-sm" routerLink="/financeiro">Financeiro</a>
+      </div>
+      @for (c of d.proximosVencimentos; track c.id) {
+        <div class="venc">
+          <div class="venc-data" [class.atrasado]="c.vencida">
+            <b>{{ c.vencimento | date:'dd' }}</b><span>{{ c.vencimento | date:'MMM' }}</span>
+          </div>
+          <div class="venc-texto">
+            <strong>{{ c.descricao }}</strong>
+            <span class="badge" [ngClass]="c.tipo === 2 ? 'badge-green' : 'badge-red'">{{ c.tipo === 2 ? 'Receber' : 'Pagar' }}</span>
+          </div>
+          <b class="mono venc-valor" [class.positivo]="c.tipo === 2">{{ c.tipo === 2 ? '+' : '−' }} {{ c.valorAberto | currency:'BRL':'symbol':'1.2-2' }}</b>
+        </div>
+      } @empty {
+        <div class="empty">Nenhum título nos próximos 15 dias.</div>
+      }
+    </article>
+  </section>
+}
