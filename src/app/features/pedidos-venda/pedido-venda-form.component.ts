@@ -106,6 +106,7 @@ export class PedidoVendaFormComponent implements OnInit {
   buscaEndereco = '';
 
   observacoes = '';
+  prioridade = 2;
 
   // Linhas de Itens / Entregas
   itens: ItemFormPv[] = [];
@@ -277,6 +278,7 @@ export class PedidoVendaFormComponent implements OnInit {
         this.buscaEndereco = p.enderecoEntregaTexto || '';
 
         this.observacoes = p.observacoes || '';
+        this.prioridade = p.prioridade || 2;
 
         this.itens = (p.itens || []).map(i => ({
           produtoId: i.produtoId,
@@ -828,6 +830,7 @@ export class PedidoVendaFormComponent implements OnInit {
       enderecoEntregaId: this.enderecoEntregaId || null,
       enderecoEntregaTexto: this.enderecoEntregaTexto?.trim() || this.buscaEndereco?.trim() || '',
       observacoes: this.observacoes?.trim() || '',
+      prioridade: Number(this.prioridade) || 2,
       itens: this.itens.map(i => ({
         produtoId: i.produtoId,
         unidadeMedidaId: i.unidadeMedidaId,

@@ -172,6 +172,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/pedidos-compra/pedidos-compra.component').then(m => m.PedidosCompraComponent)
   },
   {
+    path: 'ordens-producao',
+    canActivate: guard,
+    data: { menu: 'ordens-producao' },
+    loadComponent: () => import('./features/ordens-producao/ordens-producao.component').then(m => m.OrdensProducaoComponent)
+  },
+  {
+    path: 'aps',
+    canActivate: guard,
+    data: { menu: 'aps' },
+    loadComponent: () => import('./features/aps/aps.component').then(m => m.ApsComponent)
+  },
+  {
     path: 'financeiro',
     canActivate: guard,
     data: { menu: 'financeiro' },

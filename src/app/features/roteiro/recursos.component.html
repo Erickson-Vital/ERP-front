@@ -73,6 +73,8 @@
           <th>Código</th>
           <th>Nome</th>
           <th>Tipo</th>
+          <th>Capacidade / Turno</th>
+          <th>Calendário</th>
           <th>Valor Hora</th>
           <th>Status</th>
           <th>Ações</th>
@@ -85,6 +87,17 @@
             <td><strong>{{ r.nome }}</strong></td>
             <td>
               <span class="badge badge-gray">{{ r.tipoRecursoNome }}</span>
+            </td>
+            <td>
+              <strong>{{ r.capacidadeHorasDia | number:'1.1-2' }} h/dia</strong>
+              <div style="font-size: 11.5px; color: var(--muted);">
+                {{ r.quantidadeDisponivel }} posto(s) × {{ r.horasPorDia }}h ({{ r.eficienciaPercentual }}%)
+              </div>
+            </td>
+            <td>
+              <span class="badge badge-blue">
+                Seg–Sex{{ r.trabalhaSabado ? ' + Sáb' : '' }}{{ r.trabalhaDomingo ? ' + Dom' : '' }}
+              </span>
             </td>
             <td><strong>{{ r.valorHora | currency:'BRL' }}</strong></td>
             <td>

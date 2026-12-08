@@ -1,0 +1,312 @@
+<!-- 1º CARD: FILTROS E ABERTURA DE NOVA OP -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Ordens de Produção (Chão de Fábrica)</h2>
+      <p class="subtitulo">Controle lotes em fabricação, aponte etapas nos recursos e alimente o estoque ao concluir.</p>
+    </div>
+    <button type="button" class="btn" (click)="abrirNovaOp()">+ Nova Ordem de Produção</button>
+  </div>
+
+  @if (erro) {
+    <div class="alert alert-error">{{ erro }}</div>
+  }
+  @if (sucesso) {
+    <div class="alert alert-success">{{ sucesso }}</div>
+  }
+
+  @if (painelNovaAberto) {
+    <div class="nova-op-box">
+      <h3>Emitir Ordem de Produção Manual</h3>
+      <div class="form-grid">
+        <div class="form-group span-2 autocomplete-wrapper">
+          <label>Produto a Fabricar *</label>
+          <input
+            [(ngModel)]="buscaProduto"
+            placeholder="Pesquisar código ou descrição do produto..."
+            autocomplete="off"
+            (focus)="dropdownProdAberto = true"
+            (input)="dropdownProdAberto = true; novaOp.produtoId = ''"
+            (blur)="fecharDropdownComDelay()"
+          />
+          @if (dropdownProdAberto) {
+            <div class="autocomplete-dropdown">
+              @for (p of produtosFiltrados; track p.id) {
+                <div class="autocomplete-item" (mousedown)="selecionarProduto(p); $event.preventDefault()">
+                  <span><strong>{{ p.codigo }}</strong> — {{ p.descricao }}</span>
+                  <span class="mono">{{ p.unidadeMedidaSigla || 'UN' }}</span>
+                </div>
+              } @empty {
+                <div class="autocomplete-empty">Nenhum produto encontrado.</div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Quantidade a Produzir *</label>
+          <input type="number" min="0.01" step="any" [(ngModel)]="novaOp.quantidade" />
+        </div>
+
+        <div class="form-group">
+          <label>Prioridade</label>
+          <select [(ngModel)]="novaOp.prioridade">
+            <option [ngValue]="1">Alta / Urgente</option>
+            <option [ngValue]="2">Normal</option>
+            <option [ngValue]="3">Baixa</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Data de Necessidade</label>
+          <input type="date" [(ngModel)]="novaOp.dataNecessidade" />
+        </div>
+
+        <div class="form-group">
+          <label>Observações</label>
+          <input [(ngModel)]="novaOp.observacoes" placeholder="Instruções opcionais do lote..." />
+        </div>
+
+        <div class="form-group checkbox">
+          <input type="checkbox" id="chkLiberarOp" [(ngModel)]="novaOp.liberarImediatamente" />
+          <label for="chkLiberarOp">Já liberar para o chão de fábrica</label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-success" [disabled]="salvando" (click)="salvarNovaOp()">
+          {{ salvando ? 'Gerando OP...' : 'Gerar Ordem de Produção' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="painelNovaAberto = false">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Buscar (Nº OP, Produto, Pedido ou Cliente)</label>
+      <input [(ngModel)]="filtroTexto" (ngModelChange)="pagina = 1" placeholder="Digite para pesquisar..." />
+    </div>
+
+    <div class="form-group">
+      <label>Status</label>
+      <select [(ngModel)]="filtroStatus" (ngModelChange)="pagina = 1">
+        <option [ngValue]="0">Todos os status</option>
+        <option [ngValue]="1">Planejada</option>
+        <option [ngValue]="2">Liberada</option>
+        <option [ngValue]="3">Em Produção</option>
+        <option [ngValue]="4">Concluída</option>
+        <option [ngValue]="5">Cancelada</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Prioridade</label>
+      <select [(ngModel)]="filtroPrioridade" (ngModelChange)="pagina = 1">
+        <option [ngValue]="0">Todas</option>
+        <option [ngValue]="1">Alta</option>
+        <option [ngValue]="2">Normal</option>
+        <option [ngValue]="3">Baixa</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- 2º CARD: TABELA DE ORDENS DE PRODUÇÃO -->
+<div class="card">
+  <div class="card-header">
+    <h2>Fila de Ordens de Produção ({{ filtradas.length }})</h2>
+    <button type="button" class="btn btn-sm btn-secondary" (click)="carregar()">Atualizar</button>
+  </div>
+
+  @if (loading) {
+    <div class="empty">Carregando ordens de produção...</div>
+  } @else if (filtradas.length === 0) {
+    <div class="empty">Nenhuma Ordem de Produção encontrada. Crie manualmente ou gere pelo menu APS (Planejamento).</div>
+  } @else {
+    <div class="tabela-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Nº OP</th>
+            <th>Produto</th>
+            <th>Origem / Pedido</th>
+            <th>Qtd.</th>
+            <th>Prioridade</th>
+            <th>Previsão (Início → Fim)</th>
+            <th>Horas (Apont. / Plan.)</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (op of paginadas; track op.id) {
+            <tr [class.op-cancelada]="op.status === 5">
+              <td class="mono"><strong>{{ op.numero }}</strong></td>
+              <td>
+                <strong>{{ op.produtoCodigo }}</strong> — {{ op.produtoDescricao }}
+              </td>
+              <td>
+                @if (op.pedidoVendaNumero) {
+                  <strong>{{ op.pedidoVendaNumero }}</strong>
+                  <div class="sub-info">{{ op.clienteNome }}</div>
+                } @else {
+                  <span class="sub-info">Ordem Interna / Estoque</span>
+                }
+              </td>
+              <td class="mono"><strong>{{ op.quantidade }} {{ op.unidadeMedidaSigla }}</strong></td>
+              <td>
+                <span class="badge" [ngClass]="prioridadeClasse(op.prioridade)">
+                  {{ prioridadeTexto(op.prioridade) }}
+                </span>
+              </td>
+              <td class="mono">
+                {{ op.dataInicioPrevista ? (op.dataInicioPrevista | date:'dd/MM/yyyy') : '—' }}
+                →
+                {{ op.dataFimPrevista ? (op.dataFimPrevista | date:'dd/MM/yyyy') : '—' }}
+                @if (op.dataNecessidade) {
+                  <div class="sub-info">Necessidade: {{ op.dataNecessidade | date:'dd/MM/yyyy' }}</div>
+                }
+              </td>
+              <td class="mono">
+                {{ op.totalHorasApontadas | number:'1.1-2' }}h / {{ op.totalHorasPlanejadas | number:'1.1-2' }}h
+                <div class="sub-info">{{ op.operacoes.length }} etapa(s)</div>
+              </td>
+              <td>
+                <span class="badge" [ngClass]="statusClasse(op.status)">{{ statusTexto(op.status) }}</span>
+              </td>
+              <td>
+                <div class="acoes-op">
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="abrirModalOperacoes(op)">
+                    Etapas ({{ op.operacoes.length }})
+                  </button>
+                  @if (op.status === 1) {
+                    <button type="button" class="btn btn-sm" (click)="liberar(op)">Liberar</button>
+                  }
+                  @if (op.status === 1 || op.status === 2) {
+                    <button type="button" class="btn btn-sm btn-warn" (click)="iniciar(op)">Iniciar</button>
+                  }
+                  @if (op.status === 2 || op.status === 3) {
+                    <button type="button" class="btn btn-sm btn-success" (click)="concluir(op)">Concluir</button>
+                  }
+                  @if (op.status !== 4 && op.status !== 5) {
+                    <button type="button" class="btn btn-sm btn-danger" (click)="cancelar(op)">Cancelar</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPag > 1) {
+      <div class="paginacao">
+        <button class="btn btn-sm btn-secondary" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">‹ Anterior</button>
+        <span>Página {{ pagina }} de {{ totalPag }}</span>
+        <button class="btn btn-sm btn-secondary" [disabled]="pagina >= totalPag" (click)="irPagina(pagina + 1)">Próxima ›</button>
+      </div>
+    }
+  }
+</div>
+
+<!-- MODAL DE ETAPAS E APONTAMENTO DE CHÃO DE FÁBRICA -->
+@if (opSelecionada) {
+  <div class="modal-backdrop" (click)="opSelecionada = null">
+    <div class="modal-box modal-largo" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Etapas e Apontamento — {{ opSelecionada.numero }}</h3>
+          <small class="sub-info">
+            {{ opSelecionada.produtoCodigo }} — {{ opSelecionada.produtoDescricao }} ({{ opSelecionada.quantidade }} {{ opSelecionada.unidadeMedidaSigla }})
+          </small>
+        </div>
+        <button type="button" class="btn-close" (click)="opSelecionada = null">✕</button>
+      </div>
+
+      <div class="modal-body">
+        @if (opSelecionada.operacoes.length === 0) {
+          <div class="empty">Este produto não possuía Roteiro ativo no momento em que a OP foi gerada.</div>
+        } @else {
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Seq.</th>
+                <th>Recurso</th>
+                <th>Agendamento APS</th>
+                <th>Planejado</th>
+                <th>Horas Apontadas</th>
+                <th>Status Etapa</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (oper of opSelecionada.operacoes; track oper.id) {
+                <tr>
+                  <td><span class="badge badge-yellow">#{{ oper.sequencia }}</span></td>
+                  <td>
+                    <strong>{{ oper.recursoCodigo }}</strong> — {{ oper.recursoNome }}
+                    <div class="sub-info">Setup: {{ oper.horasSetup }}h | Mão de obra: {{ oper.quantidadeMaoDeObra }}</div>
+                  </td>
+                  <td class="mono">
+                    {{ oper.dataInicioAgendada ? (oper.dataInicioAgendada | date:'dd/MM') : '—' }}
+                    a
+                    {{ oper.dataFimAgendada ? (oper.dataFimAgendada | date:'dd/MM') : '—' }}
+                  </td>
+                  <td class="mono"><strong>{{ oper.horasPlanejadas | number:'1.2-2' }}h</strong></td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.25"
+                      [(ngModel)]="oper.horasApontadas"
+                      [disabled]="opSelecionada.status >= 4"
+                      style="width: 88px;"
+                    />
+                  </td>
+                  <td>
+                    <select [(ngModel)]="oper.status" [disabled]="opSelecionada.status >= 4">
+                      <option [ngValue]="1">Pendente</option>
+                      <option [ngValue]="2">Em Andamento</option>
+                      <option [ngValue]="3">Concluída</option>
+                    </select>
+                  </td>
+                  <td>
+                    @if (opSelecionada.status < 4) {
+                      <div class="acoes-op">
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          [disabled]="apontandoId === oper.id"
+                          (click)="salvarApontamento(oper, false)"
+                        >
+                          Salvar
+                        </button>
+                        @if (oper.status !== 3) {
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-success"
+                            [disabled]="apontandoId === oper.id"
+                            (click)="salvarApontamento(oper, true)"
+                          >
+                            ✓ Concluir
+                          </button>
+                        }
+                      </div>
+                    } @else {
+                      <span class="badge badge-green">{{ statusOperTexto(oper.status) }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="opSelecionada = null">Fechar</button>
+      </div>
+    </div>
+  </div>
+}

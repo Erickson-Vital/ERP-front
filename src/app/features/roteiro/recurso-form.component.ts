@@ -26,8 +26,20 @@ export class RecursoFormComponent implements OnInit {
     nome: '',
     valorHora: 0,
     tipoRecursoId: null,
+    quantidadeDisponivel: 1,
+    horasPorDia: 8,
+    eficienciaPercentual: 100,
+    trabalhaSabado: false,
+    trabalhaDomingo: false,
     ativo: true
   };
+
+  get capacidadeDiariaEfetiva(): number {
+    const q = Math.max(1, Number(this.form.quantidadeDisponivel) || 1);
+    const h = Math.max(0.25, Number(this.form.horasPorDia) || 8);
+    const ef = Math.max(1, Number(this.form.eficienciaPercentual) || 100);
+    return +(q * h * (ef / 100)).toFixed(2);
+  }
 
   // Modal da Engrenagem (TiposRecurso)
   modalTipoAberto = false;
@@ -60,6 +72,11 @@ export class RecursoFormComponent implements OnInit {
           nome: r.nome,
           valorHora: r.valorHora,
           tipoRecursoId: r.tipoRecursoId,
+          quantidadeDisponivel: r.quantidadeDisponivel || 1,
+          horasPorDia: r.horasPorDia || 8,
+          eficienciaPercentual: r.eficienciaPercentual || 100,
+          trabalhaSabado: !!r.trabalhaSabado,
+          trabalhaDomingo: !!r.trabalhaDomingo,
           ativo: r.ativo
         };
         this.loading = false;
@@ -163,6 +180,11 @@ export class RecursoFormComponent implements OnInit {
       nome: this.form.nome.trim(),
       valorHora: Number(this.form.valorHora),
       tipoRecursoId: this.form.tipoRecursoId,
+      quantidadeDisponivel: Math.max(1, Math.round(Number(this.form.quantidadeDisponivel) || 1)),
+      horasPorDia: Math.max(0.5, Number(this.form.horasPorDia) || 8),
+      eficienciaPercentual: Math.max(1, Number(this.form.eficienciaPercentual) || 100),
+      trabalhaSabado: !!this.form.trabalhaSabado,
+      trabalhaDomingo: !!this.form.trabalhaDomingo,
       ativo: this.form.ativo
     };
 

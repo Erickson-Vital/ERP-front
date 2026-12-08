@@ -9,6 +9,9 @@ import {
   Sessao, Usuario, UsuarioCreate, UsuarioUpdate, Auditoria, VerificacaoEstoque,
   Processo, ProcessoCreate, Bom, BomCreate,
   Recurso, RecursoCreate, Roteiro, RoteiroCreate,
+  OrdemProducao, OrdemProducaoCreate, ApontarOperacaoOp,
+  ParadaCalendario, ParadaCalendarioCreate, EstoqueProjetadoItem,
+  ApsPlano, ApsAplicarPlano, ApsAplicarResultado,
   PaginaResult, EstoqueEmergencia, DefinirEmergencia,
   ContaBancaria, ContaBancariaCreate, ContaFinanceira, ContaFinanceiraCreate,
   BaixaCreate, Cobranca, CobrancaCreate, Conciliacao, ConciliacaoCreate, Dashboard
@@ -165,6 +168,44 @@ export class ApiService {
   createPedidoCompra(dto: PedidoCompraCreate): Observable<PedidoCompra> { return this.http.post<PedidoCompra>(`${API}/pedidoscompra`, dto); }
   receberPedidoCompra(id: string): Observable<void> { return this.http.post<void>(`${API}/pedidoscompra/${id}/receber`, {}); }
   cancelarPedidoCompra(id: string): Observable<void> { return this.http.post<void>(`${API}/pedidoscompra/${id}/cancelar`, {}); }
+
+  // Ordens de Produção (OP)
+  getOrdensProducao(): Observable<OrdemProducao[]> { return this.http.get<OrdemProducao[]>(`${API}/ordensproducao`); }
+  getOrdemProducao(id: string): Observable<OrdemProducao> { return this.http.get<OrdemProducao>(`${API}/ordensproducao/${id}`); }
+  createOrdemProducao(dto: OrdemProducaoCreate): Observable<OrdemProducao> {
+    return this.http.post<OrdemProducao>(`${API}/ordensproducao`, dto);
+  }
+  liberarOrdemProducao(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/ordensproducao/${id}/liberar`, {});
+  }
+  iniciarOrdemProducao(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/ordensproducao/${id}/iniciar`, {});
+  }
+  apontarOperacaoOp(opId: string, operacaoId: string, dto: ApontarOperacaoOp): Observable<OrdemProducao> {
+    return this.http.post<OrdemProducao>(`${API}/ordensproducao/${opId}/operacoes/${operacaoId}/apontar`, dto);
+  }
+  concluirOrdemProducao(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/ordensproducao/${id}/concluir`, {});
+  }
+  cancelarOrdemProducao(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/ordensproducao/${id}/cancelar`, {});
+  }
+
+  // APS (Planejamento e Sequenciamento Finito)
+  getParadasAps(): Observable<ParadaCalendario[]> { return this.http.get<ParadaCalendario[]>(`${API}/aps/paradas`); }
+  criarParadaAps(dto: ParadaCalendarioCreate): Observable<ParadaCalendario> {
+    return this.http.post<ParadaCalendario>(`${API}/aps/paradas`, dto);
+  }
+  excluirParadaAps(id: string): Observable<void> { return this.http.delete<void>(`${API}/aps/paradas/${id}`); }
+  getEstoqueProjetado(): Observable<EstoqueProjetadoItem[]> {
+    return this.http.get<EstoqueProjetadoItem[]>(`${API}/aps/estoque-projetado`);
+  }
+  simularAps(regra: string = 'edd', horizonteDias: number = 30): Observable<ApsPlano> {
+    return this.http.get<ApsPlano>(`${API}/aps/simular?regra=${encodeURIComponent(regra)}&horizonteDias=${horizonteDias}`);
+  }
+  aplicarPlanoAps(dto: ApsAplicarPlano): Observable<ApsAplicarResultado> {
+    return this.http.post<ApsAplicarResultado>(`${API}/aps/aplicar`, dto);
+  }
 
   // Verificação de estoque (alerta na tela de pedido de venda)
   verificarEstoque(itens: ItemPedido[]): Observable<VerificacaoEstoque[]> {

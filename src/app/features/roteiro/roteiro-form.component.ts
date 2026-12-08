@@ -38,7 +38,9 @@ export class RoteiroFormComponent implements OnInit {
   buscaRecursoTermo = '';
   mostrarDropdownRecurso = false;
   recursoEmSelecao: Recurso | null = null;
+  novasHorasSetup = 0;
   novasHoras = 1;
+  novoTipoTempoOperacao = 1;
   novaQtdMaoDeObra = 1;
 
   // Itens (Recursos do Roteiro com sequência 1, 2, 3...)
@@ -99,6 +101,8 @@ export class RoteiroFormComponent implements OnInit {
 
         this.itens = (r.itens || []).map((item, idx) => ({
           ...item,
+          horasSetup: Number(item.horasSetup || 0),
+          tipoTempoOperacao: item.tipoTempoOperacao || 1,
           ordem: idx + 1
         }));
         this.loading = false;
@@ -194,7 +198,9 @@ export class RoteiroFormComponent implements OnInit {
   limparSelecaoRecurso() {
     this.recursoEmSelecao = null;
     this.buscaRecursoTermo = '';
+    this.novasHorasSetup = 0;
     this.novasHoras = 1;
+    this.novoTipoTempoOperacao = 1;
     this.novaQtdMaoDeObra = 1;
   }
 
@@ -207,8 +213,9 @@ export class RoteiroFormComponent implements OnInit {
   }
 
   get previewCustoTotal(): number {
+    const setup = Math.max(0, Number(this.novasHorasSetup) || 0);
     const h = Number(this.novasHoras) || 0;
-    return +(h * this.previewValorHora).toFixed(2);
+    return +((setup + h) * this.previewValorHora).toFixed(2);
   }
 
   adicionarRecurso() {
@@ -234,6 +241,8 @@ export class RoteiroFormComponent implements OnInit {
 
     const r = this.recursoEmSelecao;
     const valorHora = Number(r.valorHora) || 0;
+    const horasSetup = Math.max(0, Number(this.novasHorasSetup) || 0);
+    const tipoTempo = this.novoTipoTempoOperacao === 2 ? 2 : 1;
 
     this.itens.push({
       ordem: this.itens.length + 1,
@@ -242,9 +251,11 @@ export class RoteiroFormComponent implements OnInit {
       recursoNome: r.nome,
       tipoRecursoNome: r.tipoRecursoNome,
       valorHora,
+      horasSetup,
       horas,
+      tipoTempoOperacao: tipoTempo,
       quantidadeMaoDeObra: Math.round(maoObra),
-      custoTotal: +(horas * valorHora).toFixed(2)
+      custoTotal: +((horasSetup + horas) * valorHora).toFixed(2)
     });
 
     this.renumerarSequenciaItens();
@@ -252,9 +263,10 @@ export class RoteiroFormComponent implements OnInit {
   }
 
   recalcularItem(item: RoteiroItem) {
+    const setup = Math.max(0, Number(item.horasSetup) || 0);
     const horas = Number(item.horas) || 0;
     const valorHora = Number(item.valorHora) || 0;
-    item.custoTotal = +(horas * valorHora).toFixed(2);
+    item.custoTotal = +((setup + horas) * valorHora).toFixed(2);
   }
 
   removerItem(index: number) {
@@ -266,6 +278,11 @@ export class RoteiroFormComponent implements OnInit {
     this.itens.forEach((item, idx) => {
       item.ordem = idx + 1;
     });
+  }
+
+  get totalHorasSetupGeral(): number {
+    const soma = this.itens.reduce((acc, i) => acc + (Number(i.horasSetup) || 0), 0);
+    return +soma.toFixed(4);
   }
 
   get totalHorasGeral(): number {
@@ -386,7 +403,9 @@ export class RoteiroFormComponent implements OnInit {
       ativo: this.ativo,
       itens: this.itens.map(i => ({
         recursoId: i.recursoId,
+        horasSetup: Math.max(0, Number(i.horasSetup) || 0),
         horas: Number(i.horas),
+        tipoTempoOperacao: Number(i.tipoTempoOperacao) === 2 ? 2 : 1,
         quantidadeMaoDeObra: Math.round(Number(i.quantidadeMaoDeObra) || 0)
       }))
     };
