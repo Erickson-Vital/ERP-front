@@ -14,14 +14,20 @@
   @if (painel) {
     <div class="panel">
       <h3>Novo Pedido de Compra</h3>
-      <div class="form-group">
-        <label>Fornecedor *</label>
-        <select [(ngModel)]="fornecedorId">
-          <option value="">— Selecione —</option>
-          @for (f of fornecedores; track f) {
-            <option [value]="f.id">{{ f.nome }}</option>
-          }
-        </select>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Fornecedor *</label>
+          <select [(ngModel)]="fornecedorId">
+            <option value="">— Selecione —</option>
+            @for (f of fornecedores; track f) {
+              <option [value]="f.id">{{ f.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Data Prevista de Chegada *</label>
+          <input type="date" [(ngModel)]="dataEntregaPrevista" />
+        </div>
       </div>
       <h4>Itens</h4>
       <table class="table">
@@ -31,6 +37,7 @@
             <th>Qtd</th>
             <th>Preço Unit.</th>
             <th>Desconto</th>
+            <th>Chegada Prevista</th>
             <th>Subtotal</th>
             <th></th>
           </tr>
@@ -49,6 +56,7 @@
               <td><input type="number" step="0.01" [(ngModel)]="item.quantidade" style="width:90px" /></td>
               <td><input type="number" step="0.01" [(ngModel)]="item.precoUnitario" style="width:110px" /></td>
               <td><input type="number" step="0.01" [(ngModel)]="item.desconto" style="width:90px" /></td>
+              <td><input type="date" [(ngModel)]="item.dataEntregaPrevista" style="width:145px" /></td>
               <td>{{ subtotal(item) | currency:'BRL' }}</td>
               <td><button class="btn btn-sm btn-danger" (click)="removerItem(i)">✕</button></td>
             </tr>
@@ -102,7 +110,8 @@
           <tr>
             <th>Número</th>
             <th>Fornecedor</th>
-            <th>Data</th>
+            <th>Emissão</th>
+            <th>Previsão Chegada</th>
             <th>Total</th>
             <th>Status</th>
             <th>Ações</th>
@@ -113,7 +122,14 @@
             <tr>
               <td><strong>{{ p.numero }}</strong></td>
               <td>{{ p.fornecedorNome || '—' }}</td>
-              <td>{{ p.dataEmissao | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ p.dataEmissao | date:'dd/MM/yyyy' }}</td>
+              <td>
+                @if (p.dataEntregaPrevista) {
+                  <span class="badge badge-yellow">{{ p.dataEntregaPrevista | date:'dd/MM/yyyy' }}</span>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
               <td>{{ p.totalLiquido | currency:'BRL' }}</td>
               <td><span class="badge" [ngClass]="statusClass(p.status)">{{ statusLabel(p.status) }}</span></td>
               <td class="actions">

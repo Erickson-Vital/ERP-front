@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
+import { mensagemErro } from '../../core/error-util';
 import { PedidoCompra, ItemPedido, Produto, Fornecedor } from '../../core/models';
 import { filtrarPor, paginar, totalPaginas } from '../../core/paginacao';
 
@@ -34,6 +35,7 @@ export class PedidosCompraComponent implements OnInit {
   get totalPaginas(): number { return totalPaginas(this.filtrados.length, this.tamanho); }
 
   fornecedorId = '';
+  dataEntregaPrevista = '';
   itens: ItemPedido[] = [];
 
   constructor(private api: ApiService) {}
@@ -60,10 +62,15 @@ export class PedidosCompraComponent implements OnInit {
     this.error = '';
     this.sucesso = '';
     this.fornecedorId = '';
-    this.itens = [{ produtoId: '', unidadeMedidaId: '', quantidade: 1, precoUnitario: 0, desconto: 0 }];
+    const prev = new Date();
+    prev.setDate(prev.getDate() + 7);
+    this.dataEntregaPrevista = prev.toISOString().substring(0, 10);
+    this.itens = [{ produtoId: '', unidadeMedidaId: '', quantidade: 1, precoUnitario: 0, desconto: 0, dataEntregaPrevista: this.dataEntregaPrevista }];
   }
 
-  adicionarItem() { this.itens.push({ produtoId: '', unidadeMedidaId: '', quantidade: 1, precoUnitario: 0, desconto: 0 }); }
+  adicionarItem() {
+    this.itens.push({ produtoId: '', unidadeMedidaId: '', quantidade: 1, precoUnitario: 0, desconto: 0, dataEntregaPrevista: this.dataEntregaPrevista });
+  }
   removerItem(i: number) { this.itens.splice(i, 1); }
 
   onProdutoChange(item: ItemPedido) {
@@ -83,16 +90,20 @@ export class PedidosCompraComponent implements OnInit {
     const itensValidos = this.itens.filter(i => i.produtoId && i.quantidade > 0);
     if (itensValidos.length === 0) { this.error = 'Adicione ao menos um item válido.'; return; }
 
-    this.api.createPedidoCompra({ fornecedorId: this.fornecedorId, itens: itensValidos }).subscribe({
-      next: () => { this.sucesso = 'Pedido de compra criado.'; this.painel = false; this.load(); },
-      error: (e) => { this.error = e?.error ?? 'Erro ao salvar pedido.'; }
+    this.api.createPedidoCompra({
+      fornecedorId: this.fornecedorId,
+      dataEntregaPrevista: this.dataEntregaPrevista || null,
+      itens: itensValidos.map(i => ({ ...i, dataEntregaPrevista: i.dataEntregaPrevista || this.dataEntregaPrevista || null }))
+    }).subscribe({
+      next: () => { this.sucesso = 'Pedido de compra criado com previsão de entrega.'; this.painel = false; this.load(); },
+      error: (e) => { this.error = mensagemErro(e, 'Erro ao salvar pedido de compra.'); }
     });
   }
 
   receber(p: PedidoCompra) {
     this.api.receberPedidoCompra(p.id).subscribe({
-      next: () => { this.sucesso = 'Pedido recebido.'; this.load(); },
-      error: (e) => { this.error = e?.error ?? 'Erro ao receber.'; }
+      next: () => { this.sucesso = 'Pedido recebido e estoque atualizado.'; this.load(); },
+      error: (e) => { this.error = mensagemErro(e, 'Erro ao receber pedido de compra.'); }
     });
   }
 
@@ -100,7 +111,7 @@ export class PedidosCompraComponent implements OnInit {
     if (!confirm(`Cancelar pedido ${p.numero}?`)) return;
     this.api.cancelarPedidoCompra(p.id).subscribe({
       next: () => { this.sucesso = 'Pedido cancelado.'; this.load(); },
-      error: (e) => { this.error = e?.error ?? 'Erro ao cancelar.'; }
+      error: (e) => { this.error = mensagemErro(e, 'Erro ao cancelar pedido de compra.'); }
     });
   }
 

@@ -116,6 +116,16 @@
           <input [value]="dataEmissaoFormatada" readonly class="campo-auto mono" />
         </div>
 
+        <!-- Prioridade de Produção (APS) -->
+        <div class="form-group">
+          <label>Prioridade de Entrega</label>
+          <select [(ngModel)]="prioridade" name="prioridade" [disabled]="somenteLeitura">
+            <option [ngValue]="1">Alta / Urgente</option>
+            <option [ngValue]="2">Normal</option>
+            <option [ngValue]="3">Baixa</option>
+          </select>
+        </div>
+
         <!-- 22. Tipo de Operação -->
         <div class="form-group">
           <label>Tipo de Operação *</label>

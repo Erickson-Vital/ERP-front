@@ -37,6 +37,8 @@ export const MENUS: MenuItem[] = [
   { codigo: 'estoque', label: 'Estoque', route: '/estoque', icon: '🏬', grupo: 'Operação' },
   { codigo: 'pedidos-venda', label: 'Pedidos de Venda', route: '/pedidos-venda', icon: '🧾', grupo: 'Operação' },
   { codigo: 'pedidos-compra', label: 'Pedidos de Compra', route: '/pedidos-compra', icon: '🛒', grupo: 'Operação' },
+  { codigo: 'ordens-producao', label: 'Ordens de Produção', route: '/ordens-producao', icon: '🏭', grupo: 'Operação' },
+  { codigo: 'aps', label: 'APS (Planejamento)', route: '/aps', icon: '📅', grupo: 'Operação' },
 
   { codigo: 'financeiro', label: 'Financeiro', route: '/financeiro', icon: '💰', grupo: 'Financeiro' },
 

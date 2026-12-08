@@ -1,0 +1,624 @@
+<!-- BARRA DE CONTROLE DO MOTOR APS -->
+<div class="card">
+  <div class="card-header aps-header">
+    <div>
+      <h2>APS — Planejamento e Sequenciamento Finito da Produção</h2>
+      <p class="subtitulo">
+        Cruza Pedidos de Venda, Ordens de Produção em andamento, BOM, Estoque Projetado, Compras previstas e capacidade diária dos Recursos.
+      </p>
+    </div>
+
+    <div class="aps-acoes-topo">
+      <button type="button" class="btn btn-sm btn-secondary" (click)="abrirModalParadas()">
+        Calendário / Paradas e Feriados
+      </button>
+      <button type="button" class="btn btn-sm" [disabled]="carregando" (click)="simular()">
+        {{ carregando ? 'Calculando...' : 'Recalcular APS' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-success"
+        [disabled]="carregando || aplicando || !plano"
+        (click)="aplicarPlano()"
+      >
+        {{ aplicando ? 'Aplicando...' : 'Aplicar Plano (Gerar OPs + Confirmar Datas)' }}
+      </button>
+    </div>
+  </div>
+
+  @if (erro) {
+    <div class="alert alert-error">{{ erro }}</div>
+  }
+  @if (sucesso) {
+    <div class="alert alert-success">{{ sucesso }}</div>
+  }
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Regra de Prioridade da Fila</label>
+      <select [(ngModel)]="regraPrioridade" (ngModelChange)="simular()">
+        <option value="edd">Menor Data Solicitada (EDD)</option>
+        <option value="prioridade">Prioridade do Pedido (Alta → Normal → Baixa)</option>
+        <option value="fifo">Ordem de Emissão do Pedido (FIFO)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Horizonte de Capacidade</label>
+      <select [(ngModel)]="horizonteDias" (ngModelChange)="simular()">
+        <option [ngValue]="15">Próximos 15 dias</option>
+        <option [ngValue]="30">Próximos 30 dias</option>
+        <option [ngValue]="60">Próximos 60 dias</option>
+        <option [ngValue]="90">Próximos 90 dias</option>
+      </select>
+    </div>
+  </div>
+
+  @if (plano) {
+    <div class="kpis-aps">
+      <div class="kpi-card">
+        <span>Entregas / Lotes Analisados</span>
+        <strong>{{ plano.resumo.totalEntregasAnalisadas }}</strong>
+        <small>
+          <span class="txt-ok">{{ plano.resumo.entregasNoPrazo }} no prazo</span> ·
+          <span class="txt-bad">{{ plano.resumo.entregasComAtraso }} com atraso</span>
+        </small>
+      </div>
+
+      <div class="kpi-card">
+        <span>Ordens de Produção</span>
+        <strong>{{ plano.resumo.novasOrdensSugeridas }} nova(s)</strong>
+        <small>{{ plano.resumo.ordensJaEmAndamento }} OP(s) já ativas na fábrica</small>
+      </div>
+
+      <div class="kpi-card">
+        <span>Falta de Matéria-Prima</span>
+        <strong [class.txt-warn]="plano.resumo.materiaisComFaltaCompra > 0">
+          {{ plano.resumo.materiaisComFaltaCompra }} insumo(s)
+        </strong>
+        <small>Necessitam novo Pedido de Compra</small>
+      </div>
+
+      <div class="kpi-card">
+        <span>Principal Recurso / Gargalo</span>
+        <strong>{{ plano.resumo.maiorOcupacaoPercentual | number:'1.0-1' }}%</strong>
+        <small>{{ plano.resumo.recursoGargaloNome || 'Sem carga alocada' }}</small>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ABAS DE VISÃO DO APS -->
+@if (plano) {
+  <div class="card">
+    <div class="aps-tabs">
+      <button type="button" [class.ativa]="abaAtiva === 'gantt'" (click)="abaAtiva = 'gantt'">
+        1. Gráfico de Gantt
+      </button>
+      <button type="button" [class.ativa]="abaAtiva === 'entregas'" (click)="abaAtiva = 'entregas'">
+        2. Cronograma de Entregas e OPs ({{ plano.itensProgramados.length }})
+      </button>
+      <button type="button" [class.ativa]="abaAtiva === 'recursos'" (click)="abaAtiva = 'recursos'">
+        3. Carga e Gargalos dos Recursos ({{ plano.cargaRecursos.length }})
+      </button>
+      <button type="button" [class.ativa]="abaAtiva === 'materiais'" (click)="abaAtiva = 'materiais'">
+        4. Materiais e Estoque Projetado
+      </button>
+      <button type="button" [class.ativa]="abaAtiva === 'fila'" (click)="abaAtiva = 'fila'">
+        5. Fila Diária por Máquina ({{ plano.filaPorRecurso.length }})
+      </button>
+    </div>
+
+    <!-- ABA 1: GRÁFICO DE GANTT INTERATIVO -->
+    @if (abaAtiva === 'gantt') {
+      <div class="gantt-toolbar">
+        <div class="gantt-controles">
+          <div class="gantt-toggle">
+            <button
+              type="button"
+              [class.ativo]="modoGantt === 'recursos'"
+              (click)="modoGantt = 'recursos'; barraSelecionada = null; reconstruirGantt()"
+            >
+              Por Máquina / Recurso
+            </button>
+            <button
+              type="button"
+              [class.ativo]="modoGantt === 'pedidos'"
+              (click)="modoGantt = 'pedidos'; barraSelecionada = null; reconstruirGantt()"
+            >
+              Por Pedido / Ordem de Produção
+            </button>
+          </div>
+
+          <select [(ngModel)]="filtroRecursoGantt" (ngModelChange)="reconstruirGantt()">
+            <option value="">Todos os recursos</option>
+            @for (r of recursos; track r.id) {
+              <option [value]="r.id">{{ r.codigo }} — {{ r.nome }}</option>
+            }
+          </select>
+
+          <select [(ngModel)]="zoomColunaPx" (ngModelChange)="reconstruirGantt()">
+            <option [ngValue]="40">Zoom: Compacto</option>
+            <option [ngValue]="54">Zoom: Normal</option>
+            <option [ngValue]="76">Zoom: Detalhado</option>
+          </select>
+        </div>
+
+        <div class="gantt-legenda">
+          <span><i class="leg-cor barra-ok"></i> No Prazo</span>
+          <span><i class="leg-cor barra-urgente"></i> Prioridade Alta</span>
+          <span><i class="leg-cor barra-op"></i> OP em Fábrica</span>
+          <span><i class="leg-cor barra-atraso"></i> Com Atraso</span>
+          <span><i class="leg-cor leg-folga"></i> Folga / Feriado</span>
+          @if (modoGantt === 'pedidos') {
+            <span><i class="leg-prazo"></i> Data Solicitada</span>
+          }
+        </div>
+      </div>
+
+      @if (barraSelecionada) {
+        <div class="gantt-detalhe-box">
+          <div>
+            <strong>{{ barraSelecionada.referencia }}</strong> —
+            {{ barraSelecionada.produtoCodigo }} ({{ barraSelecionada.produtoDescricao }}) ·
+            Cliente: <strong>{{ barraSelecionada.clienteNome }}</strong>
+          </div>
+          <div class="mono sub-info">
+            Etapa #{{ barraSelecionada.sequencia }} em <strong>{{ barraSelecionada.recursoCodigo }} - {{ barraSelecionada.recursoNome }}</strong>
+            | Agendado: {{ barraSelecionada.dataInicioIso | date:'dd/MM/yyyy' }} até {{ barraSelecionada.dataFimIso | date:'dd/MM/yyyy' }}
+            | Carga: {{ barraSelecionada.horasTotais | number:'1.2-2' }}h (Setup: {{ barraSelecionada.horasSetup }}h)
+            @if (barraSelecionada.dataSolicitadaIso) {
+              | Data Solicitada: {{ barraSelecionada.dataSolicitadaIso | date:'dd/MM/yyyy' }}
+            }
+            |
+            @if (barraSelecionada.noPrazo) {
+              <span class="txt-ok"><strong>No Prazo</strong></span>
+            } @else {
+              <span class="txt-bad"><strong>Atraso de {{ barraSelecionada.diasAtraso }} dia(s)</strong></span>
+            }
+          </div>
+        </div>
+      }
+
+      @if (ganttLinhas.length === 0) {
+        <div class="empty">Nenhuma máquina ou demanda encontrada para montar o Gráfico de Gantt.</div>
+      } @else {
+        <div class="gantt-scroll">
+          <div class="gantt-canvas" [style.width.px]="250 + larguraTimelinePx">
+            <!-- Cabeçalho de Datas -->
+            <div class="gantt-header-row">
+              <div class="gantt-col-fixa">
+                {{ modoGantt === 'recursos' ? 'Máquina / Recurso' : 'Pedido / Ordem de Produção' }}
+              </div>
+              <div class="gantt-timeline-header" [style.width.px]="larguraTimelinePx">
+                @for (d of ganttDias; track d.iso) {
+                  <div
+                    class="gantt-dia-head"
+                    [style.width.px]="zoomColunaPx"
+                    [class.dia-fds]="d.fimDeSemana || d.feriadoGeral"
+                    [class.dia-hoje]="d.hoje"
+                  >
+                    <small>{{ d.diaSemana }}</small>
+                    <strong class="mono">{{ d.diaMes }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Linhas do Gantt -->
+            @for (linha of ganttLinhas; track linha.id) {
+              <div class="gantt-body-row" [style.height.px]="linha.alturaPx">
+                <div class="gantt-col-fixa">
+                  <div class="gantt-linha-topo">
+                    <strong class="gantt-linha-titulo" [title]="linha.titulo">{{ linha.titulo }}</strong>
+                    @if (linha.badgeTexto) {
+                      <span class="badge" [ngClass]="linha.badgeClasse || 'badge-gray'">{{ linha.badgeTexto }}</span>
+                    }
+                  </div>
+                  <div class="sub-info gantt-linha-sub" [title]="linha.subtitulo">{{ linha.subtitulo }}</div>
+                </div>
+
+                <div class="gantt-pista" [style.width.px]="larguraTimelinePx">
+                  <!-- Grade de fundo dia a dia -->
+                  @for (d of ganttDias; track d.iso; let idxDia = $index) {
+                    <div
+                      class="gantt-celula-fundo"
+                      [style.width.px]="zoomColunaPx"
+                      [class.celula-bloqueada]="linha.diasBloqueados.has(idxDia)"
+                      [class.celula-hoje]="d.hoje"
+                    ></div>
+                  }
+
+                  <!-- Marcador vertical da Data Solicitada (modo por Pedido/OP) -->
+                  @if (linha.prazoLeftPx !== null) {
+                    <div
+                      class="gantt-marcador-prazo"
+                      [style.left.px]="linha.prazoLeftPx"
+                      title="Data Solicitada pelo Cliente"
+                    ></div>
+                  }
+
+                  <!-- Barras das Operações / Entregas -->
+                  @for (b of linha.barras; track b.id) {
+                    <button
+                      type="button"
+                      class="gantt-barra"
+                      [ngClass]="b.corClasse"
+                      [class.selecionada]="barraSelecionada?.id === b.id"
+                      [style.left.px]="b.leftPx"
+                      [style.width.px]="b.widthPx"
+                      [style.top.px]="7 + b.faixa * 34"
+                      [title]="b.referencia + ' | ' + b.produtoCodigo + ' - ' + b.produtoDescricao + ' | Etapa #' + b.sequencia + ' (' + b.recursoCodigo + ') | ' + b.horasTotais + 'h'"
+                      (click)="selecionarBarra(b)"
+                    >
+                      <span class="gantt-barra-txt">{{ b.titulo }}</span>
+                      <small class="gantt-barra-sub mono">{{ b.subtitulo }}</small>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ABA 2: CRONOGRAMA DE ENTREGAS E ORDENS -->
+    @if (abaAtiva === 'entregas') {
+      @if (plano.itensProgramados.length === 0) {
+        <div class="empty">Nenhum Pedido de Venda em aberto ou Ordem de Produção ativa para programar.</div>
+      } @else {
+        <div class="tabela-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Origem</th>
+                <th>Produto</th>
+                <th>Prioridade</th>
+                <th>Solicitado</th>
+                <th>Do Estoque</th>
+                <th>A Produzir</th>
+                <th>Data Solicitada</th>
+                <th>Previsão APS (Início → Fim)</th>
+                <th>Situação</th>
+                <th>Etapas</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of plano.itensProgramados; track rastrearItem($index, item); let idx = $index) {
+                <tr>
+                  <td>
+                    @if (item.origemTipo === 'OrdemProducao') {
+                      <span class="badge badge-yellow">{{ item.ordemProducaoNumero }}</span>
+                      <div class="sub-info">{{ item.pedidoVendaNumero || 'Chão de Fábrica' }}</div>
+                    } @else {
+                      <strong class="mono">{{ item.pedidoVendaNumero }}</strong>
+                      <div class="sub-info">{{ item.clienteNome }}</div>
+                    }
+                  </td>
+                  <td>
+                    <strong>{{ item.produtoCodigo }}</strong> — {{ item.produtoDescricao }}
+                    @if (item.restricaoMaterial) {
+                      <div class="alerta-inline">⚠️ {{ item.restricaoMaterial }}</div>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="prioridadeBadge(item.prioridade)">
+                      {{ prioridadeTexto(item.prioridade) }}
+                    </span>
+                  </td>
+                  <td class="mono">{{ item.quantidadeSolicitada }} {{ item.unidadeSigla }}</td>
+                  <td class="mono">{{ item.quantidadeAtendidaEstoque }} {{ item.unidadeSigla }}</td>
+                  <td class="mono"><strong>{{ item.quantidadeProduzir }} {{ item.unidadeSigla }}</strong></td>
+                  <td class="mono">{{ item.dataSolicitada ? (item.dataSolicitada | date:'dd/MM/yyyy') : '—' }}</td>
+                  <td class="mono">
+                    @if (item.quantidadeProduzir === 0) {
+                      <span class="badge badge-green">Pronta Entrega (Estoque)</span>
+                    } @else {
+                      {{ item.dataInicioPrevista | date:'dd/MM/yyyy' }} →
+                      <strong>{{ item.dataConclusaoPrevista | date:'dd/MM/yyyy' }}</strong>
+                      <div class="sub-info">{{ item.totalHorasProducao | number:'1.1-2' }}h totais</div>
+                    }
+                  </td>
+                  <td>
+                    @if (item.noPrazo) {
+                      <span class="badge badge-green">No Prazo</span>
+                    } @else {
+                      <span class="badge badge-red">+{{ item.diasAtraso }} dia(s) atraso</span>
+                    }
+                  </td>
+                  <td>
+                    @if (item.etapas.length > 0) {
+                      <button type="button" class="btn btn-sm btn-secondary" (click)="alternarEtapas(idx)">
+                        {{ itemEtapasAbertoIdx === idx ? 'Ocultar' : 'Ver (' + item.etapas.length + ')' }}
+                      </button>
+                    } @else {
+                      <span class="sub-info">{{ item.quantidadeProduzir > 0 ? 'Via Lead Time' : '—' }}</span>
+                    }
+                  </td>
+                </tr>
+
+                @if (itemEtapasAbertoIdx === idx && item.etapas.length > 0) {
+                  <tr class="linha-detalhe-etapas">
+                    <td colspan="10">
+                      <div class="etapas-grid">
+                        @for (et of item.etapas; track et.sequencia) {
+                          <div class="etapa-pill">
+                            <strong>#{{ et.sequencia }} {{ et.recursoCodigo }} — {{ et.recursoNome }}</strong>
+                            <span class="mono">
+                              {{ et.dataInicio | date:'dd/MM' }} a {{ et.dataFim | date:'dd/MM' }} · {{ et.horasTotais | number:'1.2-2' }}h
+                              (Setup: {{ et.horasSetup }}h)
+                            </span>
+                          </div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    <!-- ABA 3: CARGA E GARGALOS DOS RECURSOS -->
+    @if (abaAtiva === 'recursos') {
+      <div class="tabela-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Tipo</th>
+              <th>Capacidade Diária</th>
+              <th>Capacidade ({{ plano.horizonteDias }}d)</th>
+              <th>Chão de Fábrica</th>
+              <th>Novas Demandas</th>
+              <th>Ocupação no Horizonte</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of plano.cargaRecursos; track c.recursoId) {
+              <tr>
+                <td>
+                  <strong>{{ c.recursoCodigo }}</strong> — {{ c.recursoNome }}
+                  @if (c.ehGargalo) {
+                    <span class="badge badge-red" style="margin-left: 6px;">Gargalo</span>
+                  }
+                </td>
+                <td><span class="badge badge-gray">{{ c.tipoRecursoNome }}</span></td>
+                <td class="mono">
+                  {{ c.capacidadeDiariaEfetiva }} h/dia
+                  <div class="sub-info">{{ c.quantidadeDisponivel }} posto(s) × {{ c.horasPorDia }}h</div>
+                </td>
+                <td class="mono">{{ c.capacidadeHorizonteHoras }} h ({{ c.diasUteisHorizonte }} dias úteis)</td>
+                <td class="mono">{{ c.horasEmChaoDeFabrica }} h</td>
+                <td class="mono">{{ c.horasNovasPlanejadas }} h</td>
+                <td style="min-width: 190px;">
+                  <div class="barra-ocupacao-topo">
+                    <strong class="mono">{{ c.percentualOcupacao | number:'1.1-1' }}%</strong>
+                    <span class="sub-info mono">{{ c.horasTotaisAlocadas }}h / {{ c.capacidadeHorizonteHoras }}h</span>
+                  </div>
+                  <div class="barra-fundo">
+                    <div
+                      class="barra-preenchida"
+                      [style.width]="larguraBarra(c.percentualOcupacao)"
+                      [style.background]="corBarra(c.percentualOcupacao)"
+                    ></div>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- ABA 4: MATERIAIS EXPLODIDOS PELA BOM E ESTOQUE PROJETADO -->
+    @if (abaAtiva === 'materiais') {
+      <h3 class="secao-sub">Explosão de Matérias-Primas Necessárias (BOM × Estoque × Compras)</h3>
+      @if (plano.materiaisNecessarios.length === 0) {
+        <div class="empty">Nenhuma matéria-prima de BOM exigida pelas demandas atuais.</div>
+      } @else {
+        <div class="tabela-scroll" style="margin-bottom: 24px;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Matéria-Prima / Componente</th>
+                <th>Necessidade Bruta</th>
+                <th>Saldo Físico</th>
+                <th>Compras em Aberto</th>
+                <th>Próx. Chegada Compra</th>
+                <th>Sugestão Líquida de Compra</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of plano.materiaisNecessarios; track m.produtoId) {
+                <tr>
+                  <td><strong>{{ m.produtoCodigo }}</strong> — {{ m.produtoDescricao }}</td>
+                  <td class="mono">{{ m.quantidadeBrutaNecessaria }} {{ m.unidadeSigla }}</td>
+                  <td class="mono">{{ m.saldoFisico }} {{ m.unidadeSigla }}</td>
+                  <td class="mono">{{ m.quantidadeEntradaCompras }} {{ m.unidadeSigla }}</td>
+                  <td class="mono">{{ m.proximaChegadaCompra ? (m.proximaChegadaCompra | date:'dd/MM/yyyy') : '—' }}</td>
+                  <td>
+                    @if (m.faltaLiquidaComprar > 0) {
+                      <span class="badge badge-red">Comprar {{ m.faltaLiquidaComprar }} {{ m.unidadeSigla }}</span>
+                      <div class="sub-info">
+                        LT {{ m.leadTimeDias }}d → chega {{ m.dataPrevisaoSeComprarHoje | date:'dd/MM/yyyy' }}
+                      </div>
+                    } @else {
+                      <span class="badge badge-green">Coberto</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h3 class="secao-sub">Posição Geral do Estoque Disponível Projetado</h3>
+      <div class="tabela-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Saldo Físico Atual</th>
+              <th>Reservado (Pedidos / OPs)</th>
+              <th>Saldo Livre Imediato</th>
+              <th>Entradas Previstas (Compras / OPs)</th>
+              <th>Saldo Projetado Final</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of estoqueComMovimento; track e.produtoId) {
+              <tr>
+                <td><strong>{{ e.produtoCodigo }}</strong> — {{ e.produtoDescricao }}</td>
+                <td class="mono">{{ e.saldoFisico }} {{ e.unidadeSigla }}</td>
+                <td class="mono">{{ e.quantidadeReservada }} {{ e.unidadeSigla }}</td>
+                <td class="mono" [class.txt-bad]="e.saldoDisponivelLivre < 0">
+                  <strong>{{ e.saldoDisponivelLivre }} {{ e.unidadeSigla }}</strong>
+                </td>
+                <td class="mono">
+                  {{ e.quantidadeEntradaPrevista }} {{ e.unidadeSigla }}
+                  @if (e.proximaDataChegadaCompra) {
+                    <div class="sub-info">Chegada: {{ e.proximaDataChegadaCompra | date:'dd/MM/yyyy' }}</div>
+                  }
+                </td>
+                <td class="mono" [class.txt-ok]="e.saldoProjetadoFinal >= 0" [class.txt-bad]="e.saldoProjetadoFinal < 0">
+                  <strong>{{ e.saldoProjetadoFinal }} {{ e.unidadeSigla }}</strong>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty">Nenhum produto com saldo ou movimentação prevista.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- ABA 5: FILA DIÁRIA POR MÁQUINA / RECURSO -->
+    @if (abaAtiva === 'fila') {
+      <div class="toolbar">
+        <label>Filtrar por Recurso:</label>
+        <select [(ngModel)]="filtroRecursoFila">
+          <option value="">Todos os recursos</option>
+          @for (r of recursos; track r.id) {
+            <option [value]="r.id">{{ r.codigo }} — {{ r.nome }}</option>
+          }
+        </select>
+      </div>
+
+      @if (filaFiltrada.length === 0) {
+        <div class="empty">Nenhuma hora de máquina alocada para o filtro selecionado.</div>
+      } @else {
+        <div class="tabela-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Recurso</th>
+                <th>Ordem / Pedido</th>
+                <th>Etapa</th>
+                <th>Produto</th>
+                <th>Horas Alocadas no Dia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filaFiltrada; track $index) {
+                <tr>
+                  <td class="mono"><strong>{{ f.data | date:'dd/MM/yyyy' }}</strong></td>
+                  <td><strong>{{ f.recursoCodigo }}</strong> — {{ f.recursoNome }}</td>
+                  <td class="mono">{{ f.referencia }}</td>
+                  <td><span class="badge badge-yellow">#{{ f.sequenciaEtapa }}</span></td>
+                  <td>{{ f.produtoCodigo }} — {{ f.produtoDescricao }}</td>
+                  <td class="mono"><strong>{{ f.horasAlocadas | number:'1.2-2' }} h</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+}
+
+<!-- MODAL DE CALENDÁRIO DE PARADAS E FERIADOS -->
+@if (modalParadasAberto) {
+  <div class="modal-backdrop" (click)="modalParadasAberto = false">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Calendário de Feriados e Paradas de Recursos</h3>
+        <button type="button" class="btn-close" (click)="modalParadasAberto = false">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-grid" style="margin-bottom: 14px;">
+          <div class="form-group">
+            <label>Descrição (Feriado ou Manutenção) *</label>
+            <input [(ngModel)]="novaParadaDescricao" placeholder="Ex.: Feriado Nacional / Manutenção Preventiva" />
+          </div>
+
+          <div class="form-group">
+            <label>Abrangência</label>
+            <select [(ngModel)]="novaParadaRecursoId">
+              <option value="">Fábrica Inteira (Todos os Recursos)</option>
+              @for (r of recursos; track r.id) {
+                <option [value]="r.id">{{ r.codigo }} — {{ r.nome }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Data Inicial *</label>
+            <input type="date" [(ngModel)]="novaParadaInicio" />
+          </div>
+
+          <div class="form-group">
+            <label>Data Final *</label>
+            <input type="date" [(ngModel)]="novaParadaFim" />
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-sm" [disabled]="salvandoParada" (click)="adicionarParada()">
+          + Registrar no Calendário
+        </button>
+
+        <hr style="border: none; border-top: 1px solid var(--line); margin: 16px 0;" />
+
+        @if (paradas.length === 0) {
+          <div class="empty">Nenhum feriado ou parada programada cadastrada.</div>
+        } @else {
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Descrição</th>
+                <th>Recurso</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of paradas; track p.id) {
+                <tr>
+                  <td class="mono">{{ p.dataInicio | date:'dd/MM/yyyy' }} a {{ p.dataFim | date:'dd/MM/yyyy' }}</td>
+                  <td><strong>{{ p.descricao }}</strong></td>
+                  <td>{{ p.recursoNome }}</td>
+                  <td>
+                    <button type="button" class="btn btn-sm btn-danger" (click)="removerParada(p)">Remover</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modalParadasAberto = false">Fechar</button>
+      </div>
+    </div>
+  </div>
+}

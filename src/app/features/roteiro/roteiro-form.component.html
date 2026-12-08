@@ -152,7 +152,18 @@
             </div>
 
             <div class="form-group campo-curto">
-              <label>Quantidade de Horas</label>
+              <label>Setup (h)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="novasHorasSetup"
+                placeholder="0,00"
+              />
+            </div>
+
+            <div class="form-group campo-curto">
+              <label>Horas Operação</label>
               <input
                 type="number"
                 min="0.01"
@@ -161,6 +172,14 @@
                 (keyup.enter)="adicionarRecurso()"
                 placeholder="1,00"
               />
+            </div>
+
+            <div class="form-group campo-curto">
+              <label>Base do Tempo</label>
+              <select [(ngModel)]="novoTipoTempoOperacao">
+                <option [ngValue]="1">Por Unidade</option>
+                <option [ngValue]="2">Fixo por Lote</option>
+              </select>
             </div>
 
             <div class="form-group campo-curto">
@@ -214,7 +233,9 @@
                 <th>Código</th>
                 <th>Recurso</th>
                 <th>Valor Hora</th>
-                <th>Quantidade de Horas</th>
+                <th>Setup (h)</th>
+                <th>Horas Oper.</th>
+                <th>Base Tempo</th>
                 <th>Qtd. Mão de Obra</th>
                 <th>Total de Custo</th>
                 <th>Ações</th>
@@ -238,11 +259,27 @@
                     <input
                       type="number"
                       class="input-tabela"
+                      min="0"
+                      step="0.01"
+                      [(ngModel)]="item.horasSetup"
+                      (ngModelChange)="recalcularItem(item)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      class="input-tabela"
                       min="0.01"
                       step="0.01"
                       [(ngModel)]="item.horas"
                       (ngModelChange)="recalcularItem(item)"
                     />
+                  </td>
+                  <td>
+                    <select [(ngModel)]="item.tipoTempoOperacao" class="input-tabela" style="min-width: 118px;">
+                      <option [ngValue]="1">Por Unidade</option>
+                      <option [ngValue]="2">Fixo por Lote</option>
+                    </select>
                   </td>
                   <td>
                     <input
@@ -265,7 +302,9 @@
             <tfoot>
               <tr class="tfoot-roteiro">
                 <td colspan="4" style="text-align: right;">Totais do Roteiro:</td>
+                <td>{{ totalHorasSetupGeral | number:'1.2-2' }} h</td>
                 <td>{{ totalHorasGeral | number:'1.2-2' }} h</td>
+                <td>—</td>
                 <td>{{ totalMaoDeObraGeral }}</td>
                 <td class="valor-total-roteiro">{{ custoTotalGeral | currency:'BRL' }}</td>
                 <td></td>

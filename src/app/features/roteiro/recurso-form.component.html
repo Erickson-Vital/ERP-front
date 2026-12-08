@@ -53,6 +53,36 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label>Qtd. Máquinas / Postos Disponíveis *</label>
+        <input [(ngModel)]="form.quantidadeDisponivel" type="number" step="1" min="1" placeholder="1" />
+      </div>
+
+      <div class="form-group">
+        <label>Horas por Dia (Turno) *</label>
+        <input [(ngModel)]="form.horasPorDia" type="number" step="0.5" min="0.5" max="24" placeholder="8" />
+      </div>
+
+      <div class="form-group">
+        <label>Eficiência Operacional (%)</label>
+        <input [(ngModel)]="form.eficienciaPercentual" type="number" step="1" min="1" max="200" placeholder="100" />
+      </div>
+
+      <div class="form-group">
+        <label>Capacidade Diária Efetiva</label>
+        <input [value]="(capacidadeDiariaEfetiva | number:'1.2-2') + ' h / dia útil'" readonly />
+      </div>
+
+      <div class="form-group checkbox">
+        <input type="checkbox" id="recursoSabado" [(ngModel)]="form.trabalhaSabado" />
+        <label for="recursoSabado">Trabalha aos Sábados</label>
+      </div>
+
+      <div class="form-group checkbox">
+        <input type="checkbox" id="recursoDomingo" [(ngModel)]="form.trabalhaDomingo" />
+        <label for="recursoDomingo">Trabalha aos Domingos</label>
+      </div>
+
       <div class="form-group checkbox">
         <input type="checkbox" id="recursoAtivo" [(ngModel)]="form.ativo" />
         <label for="recursoAtivo">Recurso Ativo</label>

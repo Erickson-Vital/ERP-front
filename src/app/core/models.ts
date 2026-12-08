@@ -396,7 +396,7 @@ export interface BomCreate {
   itens: BomItemInput[];
 }
 
-/** Recurso produtivo (sub-menu de Roteiro). */
+/** Recurso produtivo (sub-menu de Roteiro) com capacidade e turno. */
 export interface Recurso {
   id: string;
   codigo: string;
@@ -404,6 +404,12 @@ export interface Recurso {
   valorHora: number;
   tipoRecursoId: string;
   tipoRecursoNome: string;
+  quantidadeDisponivel: number;
+  horasPorDia: number;
+  eficienciaPercentual: number;
+  trabalhaSabado: boolean;
+  trabalhaDomingo: boolean;
+  capacidadeHorasDia: number;
   ativo: boolean;
   dataCadastro: string;
 }
@@ -413,6 +419,11 @@ export interface RecursoCreate {
   nome: string;
   valorHora: number;
   tipoRecursoId: string | null;
+  quantidadeDisponivel: number;
+  horasPorDia: number;
+  eficienciaPercentual: number;
+  trabalhaSabado: boolean;
+  trabalhaDomingo: boolean;
   ativo: boolean;
 }
 
@@ -426,6 +437,7 @@ export interface Roteiro {
   unidadeMedidaRoteiroNome: string;
   ativo: boolean;
   qtdRecursos: number;
+  totalHorasSetup?: number;
   totalHoras: number;
   totalMaoDeObra: number;
   custoTotal: number;
@@ -441,14 +453,19 @@ export interface RoteiroItem {
   recursoNome: string;
   tipoRecursoNome?: string;
   valorHora: number;
+  horasSetup?: number;
   horas: number;
+  /** 1 = Por Unidade, 2 = Fixo por Lote */
+  tipoTempoOperacao?: number;
   quantidadeMaoDeObra: number;
   custoTotal: number;
 }
 
 export interface RoteiroItemInput {
   recursoId: string;
+  horasSetup: number;
   horas: number;
+  tipoTempoOperacao: number;
   quantidadeMaoDeObra: number;
 }
 
@@ -473,16 +490,19 @@ export interface ItemPedido {
   quantidade: number;
   precoUnitario: number;
   desconto: number;
+  dataEntregaPrevista?: string | null;
 }
 
 export interface ItemPedidoResponse {
   id: string;
   produtoId: string;
+  produtoCodigo?: string;
   produtoDescricao?: string;
   quantidade: number;
   precoUnitario: number;
   desconto: number;
   total: number;
+  dataEntregaPrevista?: string | null;
 }
 
 export interface ItemPedidoVendaInput {
@@ -560,6 +580,7 @@ export interface PedidoVenda {
   enderecoEntregaId?: string | null;
   enderecoEntregaTexto?: string;
   observacoes?: string;
+  prioridade?: number;
 
   itens: ItemPedidoVendaResponse[];
   historicos?: PedidoVendaHistorico[];
@@ -577,6 +598,7 @@ export interface PedidoVendaCreate {
   enderecoEntregaId?: string | null;
   enderecoEntregaTexto?: string;
   observacoes?: string;
+  prioridade?: number;
   itens: ItemPedidoVendaInput[];
 }
 
@@ -584,6 +606,7 @@ export interface PedidoCompra {
   id: string;
   numero: string;
   dataEmissao: string;
+  dataEntregaPrevista?: string | null;
   status: number;
   totalBruto: number;
   totalLiquido: number;
@@ -594,7 +617,221 @@ export interface PedidoCompra {
 
 export interface PedidoCompraCreate {
   fornecedorId: string;
+  dataEntregaPrevista?: string | null;
   itens: ItemPedido[];
+}
+
+// ---------- Ordens de Produção e APS ----------
+export interface ParadaCalendario {
+  id: string;
+  descricao: string;
+  dataInicio: string;
+  dataFim: string;
+  recursoId?: string | null;
+  recursoCodigo?: string;
+  recursoNome?: string;
+}
+
+export interface ParadaCalendarioCreate {
+  descricao: string;
+  dataInicio: string;
+  dataFim: string;
+  recursoId?: string | null;
+}
+
+export interface OrdemProducaoOperacao {
+  id: string;
+  sequencia: number;
+  recursoId: string;
+  recursoCodigo: string;
+  recursoNome: string;
+  tipoRecursoNome?: string;
+  horasSetup: number;
+  horasOperacaoUnitaria: number;
+  tipoTempoOperacao: number;
+  horasPlanejadas: number;
+  horasApontadas: number;
+  horasRestantes: number;
+  quantidadeMaoDeObra: number;
+  status: number;
+  dataInicioAgendada?: string | null;
+  dataFimAgendada?: string | null;
+}
+
+export interface OrdemProducao {
+  id: string;
+  numero: string;
+  produtoId: string;
+  produtoCodigo: string;
+  produtoDescricao: string;
+  unidadeMedidaSigla?: string;
+  quantidade: number;
+  status: number;
+  prioridade: number;
+  pedidoVendaId?: string | null;
+  pedidoVendaNumero?: string;
+  clienteNome?: string;
+  itemPedidoVendaId?: string | null;
+  dataNecessidade?: string | null;
+  dataInicioPrevista?: string | null;
+  dataFimPrevista?: string | null;
+  dataInicioReal?: string | null;
+  dataConclusaoReal?: string | null;
+  totalHorasPlanejadas: number;
+  totalHorasApontadas: number;
+  observacoes?: string;
+  dataCadastro: string;
+  operacoes: OrdemProducaoOperacao[];
+}
+
+export interface OrdemProducaoCreate {
+  produtoId: string;
+  quantidade: number;
+  prioridade: number;
+  pedidoVendaId?: string | null;
+  itemPedidoVendaId?: string | null;
+  dataNecessidade?: string | null;
+  observacoes?: string;
+  liberarImediatamente: boolean;
+}
+
+export interface ApontarOperacaoOp {
+  horasApontadas: number;
+  status: number;
+}
+
+export interface EstoqueProjetadoItem {
+  produtoId: string;
+  produtoCodigo: string;
+  produtoDescricao: string;
+  unidadeSigla: string;
+  saldoFisico: number;
+  quantidadeReservada: number;
+  quantidadeEntradaPrevista: number;
+  proximaDataChegadaCompra?: string | null;
+  saldoDisponivelLivre: number;
+  saldoProjetadoFinal: number;
+}
+
+export interface ApsResumo {
+  totalEntregasAnalisadas: number;
+  entregasNoPrazo: number;
+  entregasComAtraso: number;
+  ordensJaEmAndamento: number;
+  novasOrdensSugeridas: number;
+  materiaisComFaltaCompra: number;
+  recursoGargaloNome?: string | null;
+  maiorOcupacaoPercentual: number;
+}
+
+export interface ApsEtapaProgramada {
+  sequencia: number;
+  recursoId: string;
+  recursoCodigo: string;
+  recursoNome: string;
+  horasSetup: number;
+  horasExecucao: number;
+  horasTotais: number;
+  dataInicio: string;
+  dataFim: string;
+}
+
+export interface ApsItemProgramado {
+  origemTipo: string;
+  ordemProducaoId?: string | null;
+  ordemProducaoNumero?: string;
+  ordemProducaoStatus?: number;
+  pedidoVendaId?: string | null;
+  pedidoVendaNumero?: string;
+  itemPedidoVendaId?: string | null;
+  clienteNome?: string;
+  prioridade: number;
+  produtoId: string;
+  produtoCodigo: string;
+  produtoDescricao: string;
+  unidadeSigla: string;
+  quantidadeSolicitada: number;
+  quantidadeAtendidaEstoque: number;
+  quantidadeProduzir: number;
+  possuiRoteiro: boolean;
+  possuiBom: boolean;
+  dataDisponibilidadeMaterial?: string | null;
+  restricaoMaterial?: string | null;
+  dataSolicitada?: string | null;
+  dataInicioPrevista?: string | null;
+  dataConclusaoPrevista?: string | null;
+  diasAtraso: number;
+  noPrazo: boolean;
+  totalHorasProducao: number;
+  etapas: ApsEtapaProgramada[];
+}
+
+export interface ApsCargaRecurso {
+  recursoId: string;
+  recursoCodigo: string;
+  recursoNome: string;
+  tipoRecursoNome: string;
+  quantidadeDisponivel: number;
+  horasPorDia: number;
+  capacidadeDiariaEfetiva: number;
+  diasUteisHorizonte: number;
+  capacidadeHorizonteHoras: number;
+  horasEmChaoDeFabrica: number;
+  horasNovasPlanejadas: number;
+  horasTotaisAlocadas: number;
+  percentualOcupacao: number;
+  ehGargalo: boolean;
+}
+
+export interface ApsMaterialNecessario {
+  produtoId: string;
+  produtoCodigo: string;
+  produtoDescricao: string;
+  unidadeSigla: string;
+  quantidadeBrutaNecessaria: number;
+  saldoFisico: number;
+  quantidadeEntradaCompras: number;
+  proximaChegadaCompra?: string | null;
+  faltaLiquidaComprar: number;
+  leadTimeDias: number;
+  dataPrevisaoSeComprarHoje?: string | null;
+}
+
+export interface ApsAlocacaoDiaria {
+  recursoId: string;
+  recursoCodigo: string;
+  recursoNome: string;
+  data: string;
+  referencia: string;
+  produtoCodigo: string;
+  produtoDescricao: string;
+  sequenciaEtapa: number;
+  horasAlocadas: number;
+}
+
+export interface ApsPlano {
+  regraPrioridade: string;
+  dataGeracao: string;
+  horizonteDias: number;
+  resumo: ApsResumo;
+  itensProgramados: ApsItemProgramado[];
+  cargaRecursos: ApsCargaRecurso[];
+  materiaisNecessarios: ApsMaterialNecessario[];
+  filaPorRecurso: ApsAlocacaoDiaria[];
+}
+
+export interface ApsAplicarPlano {
+  regraPrioridade: string;
+  gerarOrdensProducao: boolean;
+  atualizarDatasPedidosVenda: boolean;
+}
+
+export interface ApsAplicarResultado {
+  ordensProducaoCriadas: number;
+  ordensProducaoAtualizadas: number;
+  itensPedidoDataConfirmada: number;
+  itensPedidoDataRenegociada: number;
+  mensagem: string;
 }
 
 // ---------- Segurança ----------
