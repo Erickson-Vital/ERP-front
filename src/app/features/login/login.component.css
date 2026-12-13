@@ -1,15 +1,21 @@
-.tela { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); }
+.tela {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  overflow: hidden;
+}
 
 /* ---------- Formulário ---------- */
 .area-form {
-  flex: 1 1 440px;
+  flex: 0 0 clamp(420px, 33vw, 540px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 40px;
-  padding: 40px 56px;
+  gap: 36px;
+  padding: 40px 48px 40px 56px;
   background: var(--surface);
-  border-right: 1px solid var(--line);
+  z-index: 2;
 }
 .topo { display: flex; align-items: center; gap: 12px; }
 .logo { width: 36px; height: 36px; border-radius: 9px; }
@@ -82,50 +88,25 @@ input:focus { border-color: var(--acc); box-shadow: 0 0 0 4px var(--focus-ring);
 .ajuda { margin: 0; font-size: 13px; color: var(--muted); }
 .rodape { margin: 0; font-size: 12px; color: var(--muted); }
 
-/* ---------- Lado da ilustração ---------- */
+/* ---------- Imagem lateral ---------- */
 .painel {
-  flex: 999 1 560px;
+  flex: 1 1 560px;
   min-width: 0;
+  height: 100vh;
   position: relative;
   overflow: hidden;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 28px;
-  padding: 48px;
-  background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 44px 44px;
+  justify-content: flex-end;
+  background: var(--surface);
 }
-.brilho {
-  position: absolute;
-  top: 8%;
-  right: 4%;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--acc-soft), transparent 65%);
-  animation: deriva 12s ease-in-out infinite;
-}
-.painel-texto { position: relative; max-width: 580px; }
-.destaque { color: var(--acc); }
-.frase { margin: 10px 0 0; font-size: 44px; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; }
-.frase span { color: var(--acc); }
-.apoio { margin: 14px 0 0; max-width: 470px; font-size: 16px; color: var(--muted); }
-
-.galpao { position: relative; width: 100%; max-width: 760px; height: auto; animation: flutuar 7s ease-in-out infinite; }
-
-.selos { position: relative; display: flex; flex-wrap: wrap; gap: 10px; }
-.selos span {
-  padding: 8px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  backdrop-filter: blur(8px);
-  font: 600 12px var(--mono);
-  color: var(--text-2);
+.painel-arte {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: left top;
+  user-select: none;
+  pointer-events: none;
 }
 
 /* ---------- Animações ---------- */
@@ -134,12 +115,8 @@ input:focus { border-color: var(--acc); box-shadow: 0 0 0 4px var(--focus-ring);
 .d2 { animation-delay: 0.2s; }
 .d3 { animation-delay: 0.3s; }
 .d4 { animation-delay: 0.45s; }
-.galpao.entra { animation: subir 0.8s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both, flutuar 7s 1.1s ease-in-out infinite; }
-
-@keyframes flutuar { 50% { transform: translateY(-10px); } }
-@keyframes deriva { 50% { transform: translate(60px, -40px); } }
 
 @media (max-width: 900px) {
-  .area-form { padding: 32px 24px; border-right: 0; }
+  .area-form { flex: 1 1 100%; padding: 32px 24px; }
   .painel { display: none; }
 }

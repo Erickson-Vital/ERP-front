@@ -1,7 +1,11 @@
 <div class="card">
   <div class="card-header">
-    <h2>📜 Trilha de Auditoria (Rastreabilidade)</h2>
-    <button class="btn btn-secondary btn-sm" (click)="load()">🔄 Atualizar</button>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="auditoria" [tamanho]="19" dica="Trilha de auditoria" /> Trilha de Auditoria (Rastreabilidade)
+    </h2>
+    <button class="btn btn-secondary btn-sm" title="Recarregar registros de auditoria" (click)="load()">
+      <app-icone nome="atualizar" [tamanho]="15" dica="Atualizar trilha" /> Atualizar
+    </button>
   </div>
 
   <p class="hint">Todas as ações dos usuários no sistema são registradas aqui: quem fez, o quê, quando e de qual IP.</p>

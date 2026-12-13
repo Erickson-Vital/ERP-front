@@ -5,10 +5,11 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Fornecedor } from '../../core/models';
 import { paginar, totalPaginas } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-fornecedores',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './fornecedores.component.html',
   styleUrl: './fornecedores.component.css'
 })

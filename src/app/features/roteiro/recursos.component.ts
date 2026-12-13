@@ -6,10 +6,11 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Recurso, OpcaoCategoria } from '../../core/models';
 import { paginar, totalPaginas, normalizar } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-recursos',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './recursos.component.html',
   styleUrl: './recursos.component.css'
 })

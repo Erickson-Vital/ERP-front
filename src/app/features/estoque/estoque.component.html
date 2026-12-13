@@ -48,19 +48,23 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn btn-success" (click)="movimentar()">↕ Registrar Movimentação</button>
+    <button class="btn btn-success" title="Registrar movimentação de estoque" (click)="movimentar()">
+      <app-icone nome="ordenar" [tamanho]="15" dica="Registrar movimentação" /> Registrar Movimentação
+    </button>
   </div>
 </div>
 
 <div class="card">
   <div class="card-header">
     <h2>Posição de Estoque ({{ filtradosPosicao.length }})</h2>
-    <button class="btn btn-secondary btn-sm" (click)="verHistorico()">🕓 Histórico de Movimentações</button>
+    <button class="btn btn-secondary btn-sm" title="Visualizar histórico de movimentações de estoque" (click)="verHistorico()">
+      <app-icone nome="relogio" [tamanho]="14" dica="Histórico de movimentações" /> Histórico de Movimentações
+    </button>
   </div>
 
   <div class="filtros" style="margin-bottom:1rem">
     <input class="filtro-input" [(ngModel)]="filtro" (ngModelChange)="onFiltro()"
-      placeholder="🔍 Buscar por produto, código ou armazém..." />
+      title="Buscar saldo por produto, código ou armazém" placeholder="Buscar por produto, código ou armazém..." />
       <select [(ngModel)]="filtroArmazem" (ngModelChange)="onFiltro()">
         <option value="">Todos os armazéns</option>
         @for (a of armazens; track a) {
@@ -104,7 +108,9 @@
               <td>{{ e.quantidadeMaxima | number:'1.0-2' }}</td>
               <td>
                 @if (e.emEmergencia) {
-                  <span class="badge badge-red">🚨 Emergência</span>
+                  <span class="badge badge-red" title="Produto em nível crítico de emergência" style="display:inline-flex;align-items:center;gap:4px">
+                    <app-icone nome="alerta" [tamanho]="13" dica="Emergência" /> Emergência
+                  </span>
                 }
                 @if (!e.emEmergencia && abaixoMinimo(e)) {
                   <span class="badge badge-orange">Abaixo do mínimo</span>
@@ -132,12 +138,16 @@
   @if (mostrarHistorico) {
     <div class="card">
       <div class="card-header">
-        <h2>🕓 Histórico de Movimentações ({{ filtradosHist.length }})</h2>
-        <button class="btn btn-secondary btn-sm" (click)="mostrarHistorico = false">Fechar</button>
+        <h2 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="relogio" [tamanho]="18" dica="Histórico de movimentações" /> Histórico de Movimentações ({{ filtradosHist.length }})
+        </h2>
+        <button class="btn btn-secondary btn-sm" title="Fechar histórico de movimentações" (click)="mostrarHistorico = false">
+          <app-icone nome="fechar" [tamanho]="14" dica="Fechar" /> Fechar
+        </button>
       </div>
       <div class="filtros" style="margin-bottom:1rem">
         <input class="filtro-input" [(ngModel)]="filtroHist" (ngModelChange)="onFiltroHist()"
-          placeholder="🔍 Buscar por produto, armazém ou observação..." />
+          title="Filtrar histórico por produto, armazém ou observação" placeholder="Buscar por produto, armazém ou observação..." />
         </div>
         @if (filtradosHist.length === 0) {
           <div class="empty">Nenhuma movimentação encontrada.</div>

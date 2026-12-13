@@ -1,0 +1,233 @@
+@if (erro) {
+  <div class="alert alert-error">{{ erro }}</div>
+}
+
+<div class="fabrica">
+  <!-- Coluna esquerda: KPIs da planta e lista de máquinas/recursos -->
+  <aside class="lado">
+    <section class="bloco numeros">
+      <span class="eyebrow cheia">Telemetria da Planta 3D</span>
+      <div>
+        <span class="eyebrow">Recursos</span>
+        <strong class="mono">{{ celulas.length }}</strong>
+        <small>células ativas</small>
+      </div>
+      <div>
+        <span class="eyebrow">Ocupação (30d)</span>
+        <strong class="mono">{{ ocupacaoGlobal }}%</strong>
+        <small>capacidade útil</small>
+      </div>
+      <div>
+        <span class="eyebrow">Gargalos</span>
+        <strong class="mono" [class.ruim]="totalGargalos > 0">{{ totalGargalos }}</strong>
+        <small>atenção imediata</small>
+      </div>
+      <div>
+        <span class="eyebrow">Ordens APS</span>
+        <strong class="mono">{{ totalOrdens }}</strong>
+        <small>ativas / sugeridas</small>
+      </div>
+    </section>
+
+    <section class="bloco lista-scroll">
+      <div class="fila-topo">
+        <span class="eyebrow">Centros de Trabalho</span>
+        <button type="button" class="btn-mini" title="Recarregar telemetria 3D" (click)="carregar()">
+          <app-icone nome="atualizar" [tamanho]="13" dica="Atualizar planta" />
+        </button>
+      </div>
+
+      @for (item of listaLateral; track item.c.id) {
+        <button
+          type="button"
+          class="maquina"
+          [class.sel]="item.i === indiceSelecionado"
+          [title]="'Focar câmera 3D em ' + item.c.codigo + ' — ' + item.c.nome"
+          (click)="selecionar(item.i)"
+        >
+          <span class="maquina-linha">
+            <span class="maquina-nome">
+              <i class="andon-dot" [style.background]="corStatus(item.c.status)"></i>
+              <span class="mono" [style.color]="corStatus(item.c.status)">{{ item.c.codigo }}</span>
+              {{ item.c.nome }}
+            </span>
+            <strong class="mono">{{ item.c.ocupacao | number:'1.0-0' }}%</strong>
+          </span>
+          <span class="nivel">
+            <span class="nivel-cheio" [style.width.%]="item.c.ocupacao > 100 ? 100 : item.c.ocupacao" [style.background]="corStatus(item.c.status)"></span>
+          </span>
+          <span class="maquina-rodape">
+            <span>{{ item.c.tipoNome }} · {{ item.c.horasAlocadas | number:'1.0-1' }}h</span>
+            <span class="badge" [ngClass]="badgeStatus(item.c.status)">{{ textoStatus(item.c) }}</span>
+          </span>
+        </button>
+      } @empty {
+        @if (!carregando) {
+          <p class="vazio">Nenhum recurso produtivo cadastrado em Roteiro › Recurso.</p>
+        }
+      }
+    </section>
+  </aside>
+
+  <!-- Centro: Palco Three.js da Fábrica Digital -->
+  <section class="centro">
+    <div class="palco" #palco>
+      <span class="dica mono">Arraste para girar · role para aproximar · clique numa máquina CNC ou célula robótica</span>
+
+      @if (carregando) {
+        <div class="carregando mono">Sincronizando gêmeo digital da produção…</div>
+      }
+      @if (semWebgl) {
+        <div class="carregando">Este navegador não conseguiu iniciar a aceleração WebGL 3D.</div>
+      }
+      @if (hover) {
+        <div class="tooltip" [style.left.px]="hover.x" [style.top.px]="hover.y">
+          <strong>
+            <span class="mono" [style.color]="corStatus(hover.celula.status)">{{ hover.celula.codigo }}</span>
+            {{ hover.celula.nome }}
+          </strong>
+          <span>
+            Ocupação: <strong>{{ hover.celula.ocupacao | number:'1.0-1' }}%</strong> ({{ hover.celula.horasAlocadas }}h / {{ hover.celula.capacidadeHorizonte }}h) · {{ textoStatus(hover.celula) }}
+          </span>
+          @if (hover.celula.ordemAtual) {
+            <span class="mono">Próx. lote: {{ hover.celula.ordemAtual }} ({{ hover.celula.produtoAtual }})</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="controles">
+      <div class="grupo-botoes" role="group" aria-label="Câmera da fábrica">
+        <button type="button" [class.on]="vista === 'geral'" title="Visão panorâmica da fábrica" (click)="irPara('geral')">Planta Geral</button>
+        <button type="button" [class.on]="vista === 'linha'" title="Aproximar das linhas CNC e montagem" (click)="irPara('linha')">Linha Produtiva</button>
+        <button type="button" [class.on]="vista === 'corredor'" title="Visão do corredor logístico de AGVs" (click)="irPara('corredor')">Corredor AGV</button>
+      </div>
+      <div class="grupo-botoes">
+        <button type="button" [class.on]="girando" [attr.aria-pressed]="girando" title="Ativar ou pausar rotação orbital automática" (click)="alternarGiro()">
+          {{ girando ? 'Pausar giro' : 'Girar planta' }}
+        </button>
+      </div>
+      <div class="legenda-andon">
+        <span><i class="andon-dot" style="background: var(--acc)"></i>Operando</span>
+        <span><i class="andon-dot" style="background: var(--warn)"></i>Alta Carga</span>
+        <span><i class="andon-dot" style="background: var(--bad)"></i>Gargalo / Atraso</span>
+        <span><i class="andon-dot" style="background: var(--muted)"></i>Parado / Ocioso</span>
+      </div>
+    </div>
+
+    @if (foraDoMapa > 0) {
+      <p class="aviso">A planta 3D exibe as primeiras {{ celulas.length - foraDoMapa }} células. Outros {{ foraDoMapa }} recursos podem ser consultados no Quadro de Recursos.</p>
+    }
+  </section>
+
+  <!-- Coluna direita: Inspeção da máquina selecionada + fila de entregas APS -->
+  <aside class="lado">
+    @if (selecionada) {
+      <section class="bloco detalhe">
+        <div class="detalhe-topo">
+          <span class="eyebrow">Célula Selecionada</span>
+          <button type="button" class="fechar" title="Fechar inspeção" (click)="fecharDetalhe()" aria-label="Fechar detalhe">
+            <app-icone nome="fechar" [tamanho]="15" dica="Fechar" />
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <span class="mono codigo" [style.color]="corStatus(selecionada.status)">{{ selecionada.codigo }}</span>
+          <span class="badge" [ngClass]="badgeStatus(selecionada.status)">{{ textoStatus(selecionada) }}</span>
+        </div>
+        <strong class="detalhe-nome">{{ selecionada.nome }}</strong>
+        <span class="detalhe-sub">
+          {{ selecionada.tipoNome }} · {{ selecionada.postos }} posto(s) · {{ selecionada.capacidadeDia | number:'1.1-2' }}h/dia ({{ selecionada.eficiencia }}%)
+        </span>
+
+        @if (selecionada.motivoParada) {
+          <div class="parada-aviso">
+            <app-icone nome="disponibilidade" [tamanho]="14" dica="Parada ativa" />
+            <span>{{ selecionada.motivoParada }}</span>
+          </div>
+        }
+
+        <div class="detalhe-num">
+          <div>
+            <span class="eyebrow">Ocupação</span>
+            <strong class="mono" [class.ruim]="selecionada.status === 'gargalo'">{{ selecionada.ocupacao | number:'1.0-1' }}%</strong>
+          </div>
+          <div>
+            <span class="eyebrow">Alocado</span>
+            <strong class="mono">{{ selecionada.horasAlocadas | number:'1.0-1' }}h</strong>
+          </div>
+          <div>
+            <span class="eyebrow">Cap. 30d</span>
+            <strong class="mono">{{ selecionada.capacidadeHorizonte | number:'1.0-0' }}h</strong>
+          </div>
+        </div>
+
+        <span class="nivel grande">
+          <span class="nivel-cheio" [style.width.%]="selecionada.ocupacao > 100 ? 100 : selecionada.ocupacao" [style.background]="corStatus(selecionada.status)"></span>
+        </span>
+
+        @if (selecionada.operacoes.length > 0) {
+          <div class="ops-celula">
+            <span class="eyebrow">Operações na Fila ({{ selecionada.operacoes.length }})</span>
+            @for (op of selecionada.operacoes.slice(0, 4); track $index) {
+              <div class="op-mini">
+                <div class="pedido-linha">
+                  <span class="mono"><strong>{{ op.referencia }}</strong> · #{{ op.sequencia }}</span>
+                  <span class="mono">{{ op.horasTotais | number:'1.1-2' }}h</span>
+                </div>
+                <span class="pedido-sub">{{ op.produtoCodigo }} ({{ op.dataInicio | date:'dd/MM' }} → {{ op.dataFim | date:'dd/MM' }})</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="vazio">Nenhuma operação alocada neste recurso no horizonte atual.</p>
+        }
+
+        <div class="detalhe-acoes">
+          <a class="btn btn-sm" routerLink="/aps/programacao" title="Abrir Gráfico de Gantt da produção">
+            <app-icone nome="gantt" [tamanho]="14" dica="Ver Gantt" /> Ver Gantt
+          </a>
+          <a class="btn btn-secondary btn-sm" routerLink="/aps/sequenciamento" title="Ver fila diária sequenciada">
+            Fila Diária
+          </a>
+        </div>
+      </section>
+    }
+
+    <section class="bloco">
+      <div class="fila-topo">
+        <span class="eyebrow">Programação APS</span>
+        <span class="mono contagem">{{ itensProgramados.length }} lotes</span>
+      </div>
+
+      @for (it of itensProgramados; track $index) {
+        <div class="pedido">
+          <div class="pedido-linha">
+            <span>
+              <span class="mono apagado">{{ it.origemTipo === 'OrdemProducao' ? it.ordemProducaoNumero : it.pedidoVendaNumero }}</span>
+              <strong>{{ it.produtoCodigo }}</strong>
+            </span>
+            <span class="badge" [ngClass]="it.noPrazo ? 'badge-green' : 'badge-red'">
+              {{ it.noPrazo ? 'No Prazo' : '+' + it.diasAtraso + 'd' }}
+            </span>
+          </div>
+          <span class="pedido-sub">
+            <span class="mono">{{ it.quantidadeProduzir || it.quantidadeSolicitada }} {{ it.unidadeSigla }}</span>
+            · {{ it.clienteNome || 'Fábrica' }}
+            @if (it.dataConclusaoPrevista) {
+              · Fim {{ it.dataConclusaoPrevista | date:'dd/MM' }}
+            }
+          </span>
+        </div>
+      } @empty {
+        @if (!carregando) {
+          <p class="vazio">Nenhuma demanda ativa para programação.</p>
+        }
+      }
+
+      <a class="ver-todos" routerLink="/aps/planejamento-mestre" title="Abrir Planejamento Mestre completo">
+        Abrir Planejamento Mestre <app-icone nome="seta" [tamanho]="14" dica="Ir para Planejamento Mestre" />
+      </a>
+    </section>
+  </aside>
+</div>

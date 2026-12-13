@@ -1,8 +1,12 @@
 <!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
 <div class="card">
   <div class="card-header">
-    <h2>🔍 Filtros de Pesquisa — Fornecedores</h2>
-    <button class="btn" (click)="novoFornecedor()">+ Cadastrar Novo Fornecedor</button>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="filtro" [tamanho]="18" dica="Filtros de pesquisa" /> Filtros de Pesquisa — Fornecedores
+    </h2>
+    <button class="btn" title="Cadastrar novo fornecedor" (click)="novoFornecedor()">
+      <app-icone nome="mais" [tamanho]="16" dica="Novo fornecedor" /> Cadastrar Novo Fornecedor
+    </button>
   </div>
 
   <div class="form-grid">
@@ -36,8 +40,10 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn" (click)="aplicarFiltro()">🔍 Aplicar Filtro</button>
-    <button class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+    <button class="btn" title="Aplicar filtros selecionados" (click)="aplicarFiltro()">
+      <app-icone nome="busca" [tamanho]="15" dica="Aplicar filtro" /> Aplicar Filtro
+    </button>
+    <button class="btn btn-secondary" title="Limpar filtros de pesquisa" (click)="limparFiltro()">Limpar Filtro</button>
   </div>
 </div>
 
@@ -95,15 +101,21 @@
               </span>
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-secondary" (click)="editar(f)">Editar</button>
+              <button class="btn btn-sm btn-secondary" title="Editar cadastro do fornecedor" (click)="editar(f)">
+                <app-icone nome="editar" [tamanho]="14" dica="Editar fornecedor" /> Editar
+              </button>
               <button
                 class="btn btn-sm"
                 [ngClass]="ehAtivo(f) ? 'btn-warn' : 'btn-success'"
+                [title]="ehAtivo(f) ? 'Desativar fornecedor' : 'Reativar fornecedor'"
                 (click)="alternarAtivo(f)"
               >
+                <app-icone [nome]="ehAtivo(f) ? 'bloquear' : 'check'" [tamanho]="14" [dica]="ehAtivo(f) ? 'Desativar' : 'Ativar'" />
                 {{ ehAtivo(f) ? 'Desativar' : 'Ativar' }}
               </button>
-              <button class="btn btn-sm btn-danger" (click)="excluir(f)">Excluir</button>
+              <button class="btn btn-sm btn-danger" title="Excluir fornecedor" (click)="excluir(f)">
+                <app-icone nome="lixeira" [tamanho]="14" dica="Excluir fornecedor" /> Excluir
+              </button>
             </td>
           </tr>
         }

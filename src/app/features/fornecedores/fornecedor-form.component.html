@@ -4,7 +4,9 @@
       <h2>{{ fornecedorId ? 'Editar Fornecedor' : 'Novo Fornecedor' }}</h2>
       <p class="subtitulo">Preencha os dados do fornecedor navegando pelas 5 abas abaixo.</p>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="voltar()">← Voltar para Fornecedores</button>
+    <button type="button" class="btn btn-secondary" title="Voltar para a listagem de fornecedores" (click)="voltar()">
+      <app-icone nome="seta-esq" [tamanho]="16" dica="Voltar" /> Voltar para Fornecedores
+    </button>
   </div>
 
   @if (error) {
@@ -55,9 +57,11 @@
             type="button"
             class="btn btn-sm"
             [ngClass]="fornecedorAtivo ? 'btn-danger' : 'btn-success'"
+            [title]="fornecedorAtivo ? 'Desativar este fornecedor' : 'Reativar este fornecedor'"
             (click)="alternarAtivoFornecedor()"
           >
-            {{ fornecedorAtivo ? '🚫 Desativar Fornecedor' : '✅ Ativar Fornecedor' }}
+            <app-icone [nome]="fornecedorAtivo ? 'bloquear' : 'check'" [tamanho]="15" [dica]="fornecedorAtivo ? 'Desativar' : 'Ativar'" />
+            {{ fornecedorAtivo ? 'Desativar Fornecedor' : 'Ativar Fornecedor' }}
           </button>
         </div>
 
@@ -96,8 +100,8 @@
                   <option [value]="cat">{{ cat }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Categorias de Fornecedor" (click)="abrirModalOpcoes('categoriaFornecedor')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar categorias de fornecedor" (click)="abrirModalOpcoes('categoriaFornecedor')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar categorias de fornecedor" />
               </button>
             </div>
           </div>
@@ -124,8 +128,9 @@
     @if (abaAtiva === 'endereco') {
       <div class="tab-content">
         <div class="endereco-form-box">
-          <h3 class="sec-title">
-            {{ editandoEnderecoIndex !== null ? '✏️ Editando Endereço' : '➕ Adicionar Endereço' }}
+          <h3 class="sec-title" style="display:inline-flex;align-items:center;gap:6px">
+            <app-icone [nome]="editandoEnderecoIndex !== null ? 'editar' : 'mais'" [tamanho]="16" [dica]="editandoEnderecoIndex !== null ? 'Editar endereço' : 'Adicionar endereço'" />
+            {{ editandoEnderecoIndex !== null ? 'Editando Endereço' : 'Adicionar Endereço' }}
           </h3>
 
           @if (erroEndereco) {
@@ -192,8 +197,8 @@
                     <option [value]="catEnd">{{ catEnd }}</option>
                   }
                 </select>
-                <button type="button" class="btn-gear" title="Gerenciar Categorias de Endereço" (click)="abrirModalOpcoes('categoriaEndereco')">
-                  ⚙️
+                <button type="button" class="btn-gear" title="Gerenciar categorias de endereço" (click)="abrirModalOpcoes('categoriaEndereco')">
+                  <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar categorias de endereço" />
                 </button>
               </div>
             </div>
@@ -208,8 +213,9 @@
           </div>
 
           <div class="endereco-actions">
-            <button type="button" class="btn btn-sm btn-success" (click)="salvarEnderecoNaLista()">
-              {{ editandoEnderecoIndex !== null ? '✔ Atualizar Endereço na Lista' : '+ Adicionar Endereço à Lista' }}
+            <button type="button" class="btn btn-sm btn-success" [title]="editandoEnderecoIndex !== null ? 'Confirmar edição do endereço' : 'Incluir endereço na lista'" (click)="salvarEnderecoNaLista()">
+              <app-icone [nome]="editandoEnderecoIndex !== null ? 'check' : 'mais'" [tamanho]="15" [dica]="editandoEnderecoIndex !== null ? 'Atualizar endereço' : 'Adicionar endereço'" />
+              {{ editandoEnderecoIndex !== null ? 'Atualizar Endereço na Lista' : 'Adicionar Endereço à Lista' }}
             </button>
             @if (editandoEnderecoIndex !== null) {
               <button type="button" class="btn btn-sm btn-secondary" (click)="cancelarEdicaoEndereco()">
@@ -388,10 +394,11 @@
 
     <!-- RODAPÉ DE AÇÕES -->
     <div class="form-actions footer-actions">
-      <button type="button" class="btn" [disabled]="salvando" (click)="salvar()">
-        💾 {{ salvando ? 'Salvando...' : (fornecedorId ? 'Atualizar Fornecedor' : 'Salvar Fornecedor') }}
+      <button type="button" class="btn" [disabled]="salvando" [title]="fornecedorId ? 'Salvar alterações do fornecedor' : 'Salvar novo fornecedor'" (click)="salvar()">
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar fornecedor" />
+        {{ salvando ? 'Salvando...' : (fornecedorId ? 'Atualizar Fornecedor' : 'Salvar Fornecedor') }}
       </button>
-      <button type="button" class="btn btn-secondary" [disabled]="salvando" (click)="voltar()">
+      <button type="button" class="btn btn-secondary" [disabled]="salvando" title="Cancelar e voltar para a lista" (click)="voltar()">
         Cancelar
       </button>
     </div>
@@ -405,8 +412,12 @@
   <div class="modal-backdrop" (click)="fecharModalOpcoes()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar {{ modalTitulo }}</h3>
-        <button type="button" class="btn-close" (click)="fecharModalOpcoes()">✕</button>
+        <h3 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="engrenagem" [tamanho]="17" [dica]="'Gerenciar ' + modalTitulo" /> Gerenciar {{ modalTitulo }}
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalOpcoes()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">

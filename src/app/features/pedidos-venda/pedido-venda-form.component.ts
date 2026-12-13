@@ -20,6 +20,7 @@ import {
   exportarPedidoIndividualExcel,
   exportarPedidoIndividualPdf
 } from './pedido-venda-export.util';
+import { IconeComponent } from '../../shared/icone.component';
 
 export interface ItemFormPv {
   produtoId: string;
@@ -50,7 +51,7 @@ export interface EnderecoOpcao {
 @Component({
   selector: 'app-pedido-venda-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, IconeComponent],
   templateUrl: './pedido-venda-form.component.html',
   styleUrls: ['./pedido-venda-form.component.css']
 })

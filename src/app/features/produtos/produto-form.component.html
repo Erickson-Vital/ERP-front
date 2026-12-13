@@ -4,7 +4,9 @@
       <h2>{{ produtoId ? 'Editar Produto' : 'Novo Produto' }}</h2>
       <p class="subtitulo">Preencha os dados do produto navegando pelas abas abaixo.</p>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="voltar()">← Voltar para a Lista</button>
+    <button type="button" class="btn btn-secondary" title="Voltar para a listagem de produtos" (click)="voltar()">
+      <app-icone nome="seta-esq" [tamanho]="16" dica="Voltar" /> Voltar para a Lista
+    </button>
   </div>
 
   @if (error) {
@@ -52,9 +54,11 @@
             type="button"
             class="btn btn-sm"
             [ngClass]="produtoAtivo ? 'btn-danger' : 'btn-success'"
+            [title]="produtoAtivo ? 'Desativar este produto' : 'Reativar este produto'"
             (click)="alternarAtivoProduto()"
           >
-            {{ produtoAtivo ? '🚫 Desativar Produto' : '✅ Ativar Produto' }}
+            <app-icone [nome]="produtoAtivo ? 'bloquear' : 'check'" [tamanho]="15" [dica]="produtoAtivo ? 'Desativar' : 'Ativar'" />
+            {{ produtoAtivo ? 'Desativar Produto' : 'Ativar Produto' }}
           </button>
         </div>
 
@@ -89,8 +93,8 @@
                   <option [value]="t.id">{{ t.nome }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Tipos de Produto" (click)="abrirModal('tipo')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar tipos de produto" (click)="abrirModal('tipo')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar tipos de produto" />
               </button>
             </div>
           </div>
@@ -104,8 +108,8 @@
                   <option [value]="u.id">{{ u.sigla }} - {{ u.descricao }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Unidades de Medida" (click)="abrirModal('unidade')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar unidades de medida" (click)="abrirModal('unidade')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar unidades de medida" />
               </button>
             </div>
           </div>
@@ -119,8 +123,8 @@
                   <option [value]="f.id">{{ f.nome }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Famílias de Produto" (click)="abrirModal('familia')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar famílias de produto" (click)="abrirModal('familia')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar famílias de produto" />
               </button>
             </div>
           </div>
@@ -157,8 +161,8 @@
                   <option [ngValue]="o.valor">{{ o.valor }} - {{ o.label }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Origens da Mercadoria" (click)="abrirModal('origemMercadoria')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar origens da mercadoria" (click)="abrirModal('origemMercadoria')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar origens da mercadoria" />
               </button>
             </div>
           </div>
@@ -172,8 +176,8 @@
                   <option [value]="u.id">{{ u.sigla }} - {{ u.descricao }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Unidades Tributáveis" (click)="abrirModal('unidadeTributavel')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar unidades tributáveis" (click)="abrirModal('unidadeTributavel')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar unidades tributáveis" />
               </button>
             </div>
           </div>
@@ -226,8 +230,8 @@
                   <option [value]="u.id">{{ u.nome }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Unidades de Venda" (click)="abrirModal('unidadeVenda')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar unidades de venda" (click)="abrirModal('unidadeVenda')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar unidades de venda" />
               </button>
             </div>
           </div>
@@ -250,8 +254,8 @@
                   <option [value]="o.id">{{ o.nome }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Origens de Abastecimento" (click)="abrirModal('origemAbastecimento')">
-                ⚙️
+              <button type="button" class="btn-gear" title="Gerenciar origens de abastecimento" (click)="abrirModal('origemAbastecimento')">
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar origens de abastecimento" />
               </button>
             </div>
           </div>
@@ -271,10 +275,11 @@
 
     <!-- RODAPÉ DE AÇÕES -->
     <div class="form-actions footer-actions">
-      <button type="button" class="btn" [disabled]="salvando" (click)="salvar()">
-        💾 {{ salvando ? 'Salvando...' : (produtoId ? 'Atualizar Produto' : 'Salvar Produto') }}
+      <button type="button" class="btn" [disabled]="salvando" [title]="produtoId ? 'Salvar alterações do produto' : 'Salvar novo produto'" (click)="salvar()">
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar produto" />
+        {{ salvando ? 'Salvando...' : (produtoId ? 'Atualizar Produto' : 'Salvar Produto') }}
       </button>
-      <button type="button" class="btn btn-secondary" [disabled]="salvando" (click)="voltar()">
+      <button type="button" class="btn btn-secondary" [disabled]="salvando" title="Cancelar e voltar para a lista" (click)="voltar()">
         Cancelar
       </button>
     </div>
@@ -288,8 +293,12 @@
   <div class="modal-backdrop" (click)="fecharModalOpcoes()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar {{ modalTitulo }}</h3>
-        <button type="button" class="btn-close" (click)="fecharModalOpcoes()">✕</button>
+        <h3 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="engrenagem" [tamanho]="17" [dica]="'Gerenciar ' + modalTitulo" /> Gerenciar {{ modalTitulo }}
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalOpcoes()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">

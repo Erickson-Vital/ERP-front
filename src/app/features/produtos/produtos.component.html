@@ -1,8 +1,12 @@
 <!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
 <div class="card">
   <div class="card-header">
-    <h2>🔍 Filtros de Pesquisa — Produtos</h2>
-    <button class="btn" (click)="novoProduto()">+ Adicionar Novo Produto</button>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="filtro" [tamanho]="18" dica="Filtros de pesquisa" /> Filtros de Pesquisa — Produtos
+    </h2>
+    <button class="btn" title="Cadastrar novo produto" (click)="novoProduto()">
+      <app-icone nome="mais" [tamanho]="16" dica="Novo produto" /> Adicionar Novo Produto
+    </button>
   </div>
 
   <div class="form-grid">
@@ -46,8 +50,10 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn" (click)="aplicarFiltro()">🔍 Filtrar</button>
-    <button class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+    <button class="btn" title="Aplicar filtros de produtos" (click)="aplicarFiltro()">
+      <app-icone nome="busca" [tamanho]="15" dica="Filtrar produtos" /> Filtrar
+    </button>
+    <button class="btn btn-secondary" title="Limpar filtros de pesquisa" (click)="limparFiltro()">Limpar Filtro</button>
   </div>
 </div>
 
@@ -114,15 +120,21 @@
               </span>
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-secondary" (click)="editar(p)">Editar</button>
+              <button class="btn btn-sm btn-secondary" title="Editar produto" (click)="editar(p)">
+                <app-icone nome="editar" [tamanho]="14" dica="Editar produto" /> Editar
+              </button>
               <button
                 class="btn btn-sm"
                 [ngClass]="p.ativo ? 'btn-warn' : 'btn-success'"
+                [title]="p.ativo ? 'Desativar produto' : 'Reativar produto'"
                 (click)="alternarAtivo(p)"
               >
+                <app-icone [nome]="p.ativo ? 'bloquear' : 'check'" [tamanho]="14" [dica]="p.ativo ? 'Desativar' : 'Ativar'" />
                 {{ p.ativo ? 'Desativar' : 'Ativar' }}
               </button>
-              <button class="btn btn-sm btn-danger" (click)="excluir(p)">Excluir</button>
+              <button class="btn btn-sm btn-danger" title="Excluir produto" (click)="excluir(p)">
+                <app-icone nome="lixeira" [tamanho]="14" dica="Excluir produto" /> Excluir
+              </button>
             </td>
           </tr>
         }

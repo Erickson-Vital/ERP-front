@@ -8,12 +8,13 @@ import {
   Cobranca, Conciliacao, ConciliacaoCreate
 } from '../../core/models';
 import { filtrarPor, paginar, totalPaginas } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 type Aba = 'receber' | 'pagar' | 'bancos' | 'cobrancas' | 'conciliacao';
 
 @Component({
     selector: 'app-financeiro',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, IconeComponent],
     templateUrl: './financeiro.component.html',
     styleUrl: './financeiro.component.css'
 })

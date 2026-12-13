@@ -1,9 +1,19 @@
 <div class="fin-tabs">
-  <button class="tab" [class.active]="aba === 'receber'" (click)="sensiveis('receber')">📥 Contas a Receber</button>
-  <button class="tab" [class.active]="aba === 'pagar'" (click)="sensiveis('pagar')">📤 Contas a Pagar</button>
-  <button class="tab" [class.active]="aba === 'bancos'" (click)="sensiveis('bancos')">🏦 Bancos</button>
-  <button class="tab" [class.active]="aba === 'cobrancas'" (click)="sensiveis('cobrancas')">🧾 Boleto / PIX</button>
-  <button class="tab" [class.active]="aba === 'conciliacao'" (click)="sensiveis('conciliacao')">✅ Conciliação</button>
+  <button class="tab" [class.active]="aba === 'receber'" title="Consultar e lançar Contas a Receber" (click)="sensiveis('receber')">
+    <app-icone nome="entrada" [tamanho]="15" dica="Contas a Receber" /> Contas a Receber
+  </button>
+  <button class="tab" [class.active]="aba === 'pagar'" title="Consultar e lançar Contas a Pagar" (click)="sensiveis('pagar')">
+    <app-icone nome="saida" [tamanho]="15" dica="Contas a Pagar" /> Contas a Pagar
+  </button>
+  <button class="tab" [class.active]="aba === 'bancos'" title="Gerenciar contas bancárias da empresa" (click)="sensiveis('bancos')">
+    <app-icone nome="financeiro" [tamanho]="15" dica="Contas bancárias" /> Bancos
+  </button>
+  <button class="tab" [class.active]="aba === 'cobrancas'" title="Consultar boletos e cobranças PIX emitidos" (click)="sensiveis('cobrancas')">
+    <app-icone nome="arquivo" [tamanho]="15" dica="Boletos e PIX" /> Boleto / PIX
+  </button>
+  <button class="tab" [class.active]="aba === 'conciliacao'" title="Realizar conciliação de extratos bancários" (click)="sensiveis('conciliacao')">
+    <app-icone nome="check" [tamanho]="15" dica="Conciliação bancária" /> Conciliação
+  </button>
 </div>
 
 @if (error) {
@@ -18,7 +28,9 @@
   <div class="card">
     <div class="card-header">
       <h2>{{ aba === 'receber' ? 'Contas a Receber' : 'Contas a Pagar' }}</h2>
-      <button class="btn" (click)="novoConta(aba === 'receber' ? 2 : 1)">➕ Novo Título</button>
+      <button class="btn" title="Cadastrar novo título financeiro" (click)="novoConta(aba === 'receber' ? 2 : 1)">
+        <app-icone nome="mais" [tamanho]="16" dica="Novo título" /> Novo Título
+      </button>
     </div>
     <div class="totais">
       <div class="tot">
@@ -32,7 +44,7 @@
     </div>
     <div class="filtros" style="margin-bottom:1rem">
       <input class="filtro-input" [(ngModel)]="filtroContas" (ngModelChange)="onFiltroContas()"
-        placeholder="🔍 Buscar por descrição, documento, pessoa ou banco..." />
+        title="Buscar título por descrição, documento, pessoa ou banco" placeholder="Buscar por descrição, documento, pessoa ou banco..." />
         <select [(ngModel)]="filtroStatusContas" (ngModelChange)="onFiltroContas()">
           <option [ngValue]="0">Todos os status</option>
           <option [ngValue]="1">Em aberto</option>
@@ -89,8 +101,10 @@
             </div>
           </div>
           <div class="form-actions">
-            <button class="btn" (click)="salvarConta()">💾 Salvar Título</button>
-            <button class="btn btn-secondary" (click)="formAberto = false">Cancelar</button>
+            <button class="btn" title="Salvar novo título financeiro" (click)="salvarConta()">
+              <app-icone nome="salvar" [tamanho]="16" dica="Salvar título" /> Salvar Título
+            </button>
+            <button class="btn btn-secondary" title="Cancelar lançamento" (click)="formAberto = false">Cancelar</button>
           </div>
         </div>
       }
@@ -122,7 +136,9 @@
                     <small class="sub">{{ c.pessoaNome }}</small>
                   }
                   @if (c.contaBancariaNome) {
-                    <small class="sub">🏦 {{ c.contaBancariaNome }}</small>
+                    <small class="sub" style="display:inline-flex;align-items:center;gap:4px">
+                      <app-icone nome="financeiro" [tamanho]="12" dica="Conta bancária" /> {{ c.contaBancariaNome }}
+                    </small>
                   }
                 </td>
                 <td>
@@ -137,16 +153,16 @@
                 <td><span class="badge" [ngClass]="statusClass(c.status)">{{ statusLabel(c.status) }}</span></td>
                 <td class="actions">
                   @if (c.status === 1) {
-                    <button class="btn btn-sm btn-success" (click)="abrirBaixa(c)">Baixar</button>
+                    <button class="btn btn-sm btn-success" title="Registrar baixa/pagamento deste título" (click)="abrirBaixa(c)">Baixar</button>
                   }
                   @if (c.tipo === 2 && c.status === 1) {
-                    <button class="btn btn-sm btn-secondary" (click)="abrirCobranca(c, 1)">Boleto</button>
+                    <button class="btn btn-sm btn-secondary" title="Gerar boleto bancário para este título" (click)="abrirCobranca(c, 1)">Boleto</button>
                   }
                   @if (c.tipo === 2 && c.status === 1) {
-                    <button class="btn btn-sm btn-secondary" (click)="abrirCobranca(c, 2)">PIX</button>
+                    <button class="btn btn-sm btn-secondary" title="Gerar código PIX Copia e Cola para este título" (click)="abrirCobranca(c, 2)">PIX</button>
                   }
                   @if (c.status === 1) {
-                    <button class="btn btn-sm btn-danger" (click)="cancelarConta(c)">Cancelar</button>
+                    <button class="btn btn-sm btn-danger" title="Cancelar título financeiro" (click)="cancelarConta(c)">Cancelar</button>
                   }
                 </td>
               </tr>
@@ -169,7 +185,9 @@
     <div class="card">
       <div class="card-header">
         <h2>Contas Bancárias da Empresa</h2>
-        <button class="btn" (click)="novoBanco()">➕ Nova Conta</button>
+        <button class="btn" title="Cadastrar nova conta bancária" (click)="novoBanco()">
+          <app-icone nome="mais" [tamanho]="16" dica="Nova conta bancária" /> Nova Conta
+        </button>
       </div>
       @if (formBanco) {
         <div class="panel">
@@ -191,14 +209,16 @@
             <div class="form-group"><label>Saldo Inicial (R$)</label><input type="number" step="0.01" [(ngModel)]="bancoNovo.saldoInicial" /></div>
           </div>
           <div class="form-actions">
-            <button class="btn" (click)="salvarBanco()">💾 Salvar</button>
-            <button class="btn btn-secondary" (click)="formBanco = false">Cancelar</button>
+            <button class="btn" title="Salvar conta bancária" (click)="salvarBanco()">
+              <app-icone nome="salvar" [tamanho]="16" dica="Salvar conta" /> Salvar
+            </button>
+            <button class="btn btn-secondary" title="Cancelar cadastro de conta" (click)="formBanco = false">Cancelar</button>
           </div>
         </div>
       }
       <div class="filtros" style="margin-bottom:1rem">
         <input class="filtro-input" [(ngModel)]="filtroBancos" (ngModelChange)="onFiltroBancos()"
-          placeholder="🔍 Buscar por nome, banco, agência, conta ou PIX..." />
+          title="Buscar conta por nome, banco, agência, conta ou PIX" placeholder="Buscar por nome, banco, agência, conta ou PIX..." />
         </div>
         @if (!bancosFiltrados.length) {
           <div class="empty">Nenhuma conta bancária encontrada.</div>
@@ -239,20 +259,24 @@
     @if (aba === 'cobrancas') {
       @if (ultimaCobranca) {
         <div class="card">
-          <div class="card-header"><h2>✅ Cobrança Gerada</h2></div>
+          <div class="card-header">
+            <h2 style="display:inline-flex;align-items:center;gap:8px">
+              <app-icone nome="check" [tamanho]="18" dica="Cobrança gerada" /> Cobrança Gerada
+            </h2>
+          </div>
           <div class="cob-box">
             @if (ultimaCobranca.tipo === 1) {
               <div>
                 <label>Linha Digitável</label>
-                <div class="codigo" (click)="copiar(ultimaCobranca.linhaDigitavel)">{{ ultimaCobranca.linhaDigitavel }}</div>
+                <div class="codigo" title="Clique para copiar a linha digitável" (click)="copiar(ultimaCobranca.linhaDigitavel)">{{ ultimaCobranca.linhaDigitavel }}</div>
                 <label style="margin-top:12px">Código de Barras</label>
-                <div class="codigo" (click)="copiar(ultimaCobranca.codigoBarras)">{{ ultimaCobranca.codigoBarras }}</div>
+                <div class="codigo" title="Clique para copiar o código de barras" (click)="copiar(ultimaCobranca.codigoBarras)">{{ ultimaCobranca.codigoBarras }}</div>
               </div>
             }
             @if (ultimaCobranca.tipo === 2) {
               <div>
                 <label>PIX Copia e Cola</label>
-                <div class="codigo" (click)="copiar(ultimaCobranca.pixCopiaECola)">{{ ultimaCobranca.pixCopiaECola }}</div>
+                <div class="codigo" title="Clique para copiar o código PIX" (click)="copiar(ultimaCobranca.pixCopiaECola)">{{ ultimaCobranca.pixCopiaECola }}</div>
               </div>
             }
             <p class="hint">Clique no código para copiar.</p>
@@ -263,7 +287,7 @@
         <div class="card-header"><h2>Boletos e PIX gerados ({{ cobrancasFiltradas.length }})</h2></div>
         <div class="filtros" style="margin-bottom:1rem">
           <input class="filtro-input" [(ngModel)]="filtroCobrancas" (ngModelChange)="onFiltroCobrancas()"
-            placeholder="🔍 Buscar por nosso número, linha digitável ou PIX..." />
+            title="Buscar cobrança por nosso número, linha digitável ou PIX" placeholder="Buscar por nosso número, linha digitável ou PIX..." />
           </div>
           @if (!cobrancasFiltradas.length) {
             <div class="empty">Nenhuma cobrança encontrada. Vá em Contas a Receber e clique em "Boleto" ou "PIX".</div>
@@ -302,7 +326,9 @@
         <div class="card">
           <div class="card-header">
             <h2>Conciliação Bancária</h2>
-            <button class="btn" (click)="novaConc()">➕ Nova Conciliação</button>
+            <button class="btn" title="Iniciar nova conciliação bancária" (click)="novaConc()">
+              <app-icone nome="mais" [tamanho]="16" dica="Nova conciliação" /> Nova Conciliação
+            </button>
           </div>
           @if (formConc) {
             <div class="panel">
@@ -324,15 +350,17 @@
                 <div class="form-group" style="grid-column: 1 / -1"><label>Observação</label><input [(ngModel)]="conc.observacao" /></div>
               </div>
               <div class="form-actions">
-                <button class="btn" (click)="criarConc()">💾 Criar Conciliação</button>
-                <button class="btn btn-secondary" (click)="formConc = false">Cancelar</button>
+                <button class="btn" title="Salvar conciliação bancária" (click)="criarConc()">
+                  <app-icone nome="salvar" [tamanho]="16" dica="Criar conciliação" /> Criar Conciliação
+                </button>
+                <button class="btn btn-secondary" title="Cancelar criação de conciliação" (click)="formConc = false">Cancelar</button>
               </div>
               <p class="hint">O saldo do sistema é calculado automaticamente com base nas baixas do período nessa conta bancária.</p>
             </div>
           }
           <div class="filtros" style="margin-bottom:1rem">
             <input class="filtro-input" [(ngModel)]="filtroConc" (ngModelChange)="onFiltroConc()"
-              placeholder="🔍 Buscar por conta bancária..." />
+              title="Buscar conciliação por conta bancária" placeholder="Buscar por conta bancária..." />
             </div>
             @if (!concFiltradas.length) {
               <div class="empty">Nenhuma conciliação encontrada.</div>
@@ -403,8 +431,10 @@
                 <div class="form-group" style="grid-column: 1 / -1"><label>Observação</label><input [(ngModel)]="baixa.observacao" /></div>
               </div>
               <div class="form-actions">
-                <button class="btn btn-success" (click)="confirmarBaixa()">✅ Confirmar Baixa</button>
-                <button class="btn btn-secondary" (click)="baixando = null">Cancelar</button>
+                <button class="btn btn-success" title="Confirmar registro de baixa do título" (click)="confirmarBaixa()">
+                  <app-icone nome="check" [tamanho]="16" dica="Confirmar baixa" /> Confirmar Baixa
+                </button>
+                <button class="btn btn-secondary" title="Cancelar baixa" (click)="baixando = null">Cancelar</button>
               </div>
             </div>
           </div>

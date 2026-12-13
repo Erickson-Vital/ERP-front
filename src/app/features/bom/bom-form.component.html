@@ -6,7 +6,9 @@
         Escolha a unidade de medida da BOM, pesquise o Produto Pai e vincule os Produtos Filhos com suas quantidades.
       </p>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="voltar()">← Voltar para a Lista</button>
+    <button type="button" class="btn btn-secondary" title="Voltar para a listagem de BOMs" (click)="voltar()">
+      <app-icone nome="seta-esq" [tamanho]="16" dica="Voltar" /> Voltar para a Lista
+    </button>
   </div>
 
   @if (error) {
@@ -39,10 +41,10 @@
             <button
               type="button"
               class="btn-gear"
-              title="Gerenciar Unidades de Medida da BOM"
+              title="Gerenciar unidades de medida da BOM"
               (click)="abrirModalUnidadesBom()"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar unidades da BOM" />
             </button>
           </div>
         </div>
@@ -89,8 +91,9 @@
           }
 
           @if (produtoPaiSelecionado) {
-            <div class="pai-selecionado-tag">
-              ✅ Produto Pai selecionado: <strong>{{ produtoPaiSelecionado.codigo }} — {{ produtoPaiSelecionado.descricao }}</strong>
+            <div class="pai-selecionado-tag" style="display:inline-flex;align-items:center;gap:6px">
+              <app-icone nome="check" [tamanho]="15" dica="Produto Pai selecionado" />
+              Produto Pai selecionado: <strong>{{ produtoPaiSelecionado.codigo }} — {{ produtoPaiSelecionado.descricao }}</strong>
             </div>
           }
         </div>
@@ -110,8 +113,9 @@
       <h3 class="secao-titulo">2. Produtos Filhos Necessários</h3>
 
       @if (!produtoPaiId) {
-        <div class="aviso-selecao-pai">
-          👆 Selecione primeiro o <strong>Produto Pai</strong> acima para habilitar a inclusão dos Produtos Filhos.
+        <div class="aviso-selecao-pai" style="display:flex;align-items:center;gap:8px">
+          <app-icone nome="alerta" [tamanho]="16" dica="Selecione o Produto Pai" />
+          <span>Selecione primeiro o <strong>Produto Pai</strong> acima para habilitar a inclusão dos Produtos Filhos.</span>
         </div>
       } @else {
         <!-- Barra de busca e inclusão de Produto Filho -->
@@ -257,10 +261,11 @@
 
     <!-- RODAPÉ DE AÇÕES -->
     <div class="form-actions footer-actions">
-      <button type="button" class="btn" [disabled]="salvando" (click)="salvar()">
-        💾 {{ salvando ? 'Salvando...' : (bomId ? 'Atualizar BOM' : 'Salvar BOM') }}
+      <button type="button" class="btn" [disabled]="salvando" [title]="bomId ? 'Salvar alterações da BOM' : 'Salvar nova BOM'" (click)="salvar()">
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar BOM" />
+        {{ salvando ? 'Salvando...' : (bomId ? 'Atualizar BOM' : 'Salvar BOM') }}
       </button>
-      <button type="button" class="btn btn-secondary" [disabled]="salvando" (click)="voltar()">
+      <button type="button" class="btn btn-secondary" [disabled]="salvando" title="Cancelar e voltar para a lista" (click)="voltar()">
         Cancelar
       </button>
     </div>
@@ -274,8 +279,12 @@
   <div class="modal-backdrop" (click)="fecharModalUnidadesBom()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar Unidades de Medida da BOM</h3>
-        <button type="button" class="btn-close" (click)="fecharModalUnidadesBom()">✕</button>
+        <h3 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="engrenagem" [tamanho]="17" dica="Gerenciar unidades da BOM" /> Gerenciar Unidades de Medida da BOM
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalUnidadesBom()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">

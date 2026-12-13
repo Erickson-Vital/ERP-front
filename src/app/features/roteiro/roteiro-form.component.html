@@ -6,7 +6,9 @@
         Escolha a unidade de medida, selecione o produto desejado e insira os recursos com horas e quantidade de mão de obra.
       </p>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="voltar()">← Voltar para a Lista</button>
+    <button type="button" class="btn btn-secondary" title="Voltar para a listagem de roteiros" (click)="voltar()">
+      <app-icone nome="seta-esq" [tamanho]="16" dica="Voltar" /> Voltar para a Lista
+    </button>
   </div>
 
   @if (error) {
@@ -39,10 +41,10 @@
             <button
               type="button"
               class="btn-gear"
-              title="Gerenciar Unidades de Medida do Roteiro"
+              title="Gerenciar unidades de medida do roteiro"
               (click)="abrirModalUnidades()"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar unidades do roteiro" />
             </button>
           </div>
         </div>
@@ -89,8 +91,9 @@
           }
 
           @if (produtoSelecionado) {
-            <div class="produto-selecionado-tag">
-              ✅ Produto selecionado: <strong>{{ produtoSelecionado.codigo }} — {{ produtoSelecionado.descricao }}</strong>
+            <div class="produto-selecionado-tag" style="display:inline-flex;align-items:center;gap:6px">
+              <app-icone nome="check" [tamanho]="15" dica="Produto selecionado" />
+              Produto selecionado: <strong>{{ produtoSelecionado.codigo }} — {{ produtoSelecionado.descricao }}</strong>
             </div>
           }
         </div>
@@ -110,8 +113,9 @@
       <h3 class="secao-titulo">2. Recursos e Operações do Roteiro</h3>
 
       @if (!produtoId) {
-        <div class="aviso-selecao-produto">
-          👆 Selecione primeiro o <strong>Produto</strong> acima para inserir os recursos e horas do roteiro.
+        <div class="aviso-selecao-produto" style="display:flex;align-items:center;gap:8px">
+          <app-icone nome="alerta" [tamanho]="16" dica="Selecione o produto" />
+          <span>Selecione primeiro o <strong>Produto</strong> acima para inserir os recursos e horas do roteiro.</span>
         </div>
       } @else {
         <!-- Painel de seleção de Recurso + Horas + Mão de Obra -->
@@ -317,10 +321,11 @@
 
     <!-- RODAPÉ DE AÇÕES -->
     <div class="form-actions footer-actions">
-      <button type="button" class="btn" [disabled]="salvando" (click)="salvar()">
-        💾 {{ salvando ? 'Salvando...' : (roteiroId ? 'Atualizar Roteiro' : 'Salvar Roteiro') }}
+      <button type="button" class="btn" [disabled]="salvando" [title]="roteiroId ? 'Salvar alterações do roteiro' : 'Salvar novo roteiro'" (click)="salvar()">
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar roteiro" />
+        {{ salvando ? 'Salvando...' : (roteiroId ? 'Atualizar Roteiro' : 'Salvar Roteiro') }}
       </button>
-      <button type="button" class="btn btn-secondary" [disabled]="salvando" (click)="voltar()">
+      <button type="button" class="btn btn-secondary" [disabled]="salvando" title="Cancelar e voltar para a lista" (click)="voltar()">
         Cancelar
       </button>
     </div>
@@ -334,8 +339,12 @@
   <div class="modal-backdrop" (click)="fecharModalUnidades()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar Unidades de Medida do Roteiro</h3>
-        <button type="button" class="btn-close" (click)="fecharModalUnidades()">✕</button>
+        <h3 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="engrenagem" [tamanho]="17" dica="Gerenciar unidades do roteiro" /> Gerenciar Unidades de Medida do Roteiro
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalUnidades()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">

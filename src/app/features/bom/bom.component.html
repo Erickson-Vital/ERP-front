@@ -1,8 +1,12 @@
 <!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
 <div class="card">
   <div class="card-header">
-    <h2>🔍 Filtros de Pesquisa — BOM</h2>
-    <button class="btn" (click)="novaBom()">+ Adicionar Nova BOM</button>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="filtro" [tamanho]="18" dica="Filtros de pesquisa" /> Filtros de Pesquisa — BOM
+    </h2>
+    <button class="btn" title="Cadastrar nova estrutura de produto (BOM)" (click)="novaBom()">
+      <app-icone nome="mais" [tamanho]="16" dica="Nova BOM" /> Adicionar Nova BOM
+    </button>
   </div>
 
   <div class="form-grid">
@@ -36,8 +40,10 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn" (click)="aplicarFiltro()">🔍 Filtrar</button>
-    <button class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+    <button class="btn" title="Aplicar filtros de BOM" (click)="aplicarFiltro()">
+      <app-icone nome="busca" [tamanho]="15" dica="Filtrar BOMs" /> Filtrar
+    </button>
+    <button class="btn btn-secondary" title="Limpar filtros de pesquisa" (click)="limparFiltro()">Limpar Filtro</button>
   </div>
 </div>
 
@@ -95,15 +101,21 @@
               </span>
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-secondary" (click)="editar(b)">Editar</button>
+              <button class="btn btn-sm btn-secondary" title="Editar estrutura da BOM" (click)="editar(b)">
+                <app-icone nome="editar" [tamanho]="14" dica="Editar BOM" /> Editar
+              </button>
               <button
                 class="btn btn-sm"
                 [ngClass]="b.ativo ? 'btn-warn' : 'btn-success'"
+                [title]="b.ativo ? 'Desativar BOM' : 'Reativar BOM'"
                 (click)="alternarAtivo(b)"
               >
+                <app-icone [nome]="b.ativo ? 'bloquear' : 'check'" [tamanho]="14" [dica]="b.ativo ? 'Desativar' : 'Ativar'" />
                 {{ b.ativo ? 'Desativar' : 'Ativar' }}
               </button>
-              <button class="btn btn-sm btn-danger" (click)="excluir(b)">Excluir</button>
+              <button class="btn btn-sm btn-danger" title="Excluir BOM" (click)="excluir(b)">
+                <app-icone nome="lixeira" [tamanho]="14" dica="Excluir BOM" /> Excluir
+              </button>
             </td>
           </tr>
         }

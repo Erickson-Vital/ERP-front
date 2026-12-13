@@ -1,7 +1,9 @@
 <div class="card">
   <div class="card-header">
     <h2>Pedidos de Compra</h2>
-    <button class="btn" (click)="novo()">➕ Novo Pedido</button>
+    <button class="btn" title="Emitir novo pedido de compra" (click)="novo()">
+      <app-icone nome="mais" [tamanho]="16" dica="Novo pedido de compra" /> Novo Pedido
+    </button>
   </div>
 
   @if (error) {
@@ -58,18 +60,26 @@
               <td><input type="number" step="0.01" [(ngModel)]="item.desconto" style="width:90px" /></td>
               <td><input type="date" [(ngModel)]="item.dataEntregaPrevista" style="width:145px" /></td>
               <td>{{ subtotal(item) | currency:'BRL' }}</td>
-              <td><button class="btn btn-sm btn-danger" (click)="removerItem(i)">✕</button></td>
+              <td>
+                <button class="btn btn-sm btn-danger" title="Remover item do pedido" (click)="removerItem(i)">
+                  <app-icone nome="lixeira" [tamanho]="14" dica="Remover item" />
+                </button>
+              </td>
             </tr>
           }
         </tbody>
       </table>
       <div class="form-actions">
-        <button class="btn btn-secondary btn-sm" (click)="adicionarItem()">➕ Adicionar Item</button>
+        <button class="btn btn-secondary btn-sm" title="Incluir mais um produto no pedido" (click)="adicionarItem()">
+          <app-icone nome="mais" [tamanho]="14" dica="Adicionar item" /> Adicionar Item
+        </button>
         <strong class="total">Total: {{ total() | currency:'BRL' }}</strong>
       </div>
       <div class="form-actions">
-        <button class="btn" (click)="salvar()">💾 Salvar Pedido</button>
-        <button class="btn btn-secondary" (click)="painel = false">Cancelar</button>
+        <button class="btn" title="Salvar pedido de compra" (click)="salvar()">
+          <app-icone nome="salvar" [tamanho]="16" dica="Salvar pedido" /> Salvar Pedido
+        </button>
+        <button class="btn btn-secondary" title="Cancelar emissão do pedido" (click)="painel = false">Cancelar</button>
       </div>
     </div>
   }
@@ -80,7 +90,7 @@
     <h2>Lista de Pedidos ({{ filtrados.length }})</h2>
     <div class="filtros">
       <input class="filtro-input" [(ngModel)]="filtro" (ngModelChange)="onFiltro()"
-        placeholder="🔍 Buscar por número ou fornecedor..." />
+        title="Buscar pedido por número ou fornecedor" placeholder="Buscar por número ou fornecedor..." />
         <select [(ngModel)]="filtroStatus" (ngModelChange)="onFiltro()">
           <option [ngValue]="0">Todos os status</option>
           <option [ngValue]="1">Rascunho</option>
@@ -134,10 +144,14 @@
               <td><span class="badge" [ngClass]="statusClass(p.status)">{{ statusLabel(p.status) }}</span></td>
               <td class="actions">
                 @if (p.status !== 4 && p.status !== 5) {
-                  <button class="btn btn-sm btn-success" (click)="receber(p)">Receber</button>
+                  <button class="btn btn-sm btn-success" title="Confirmar recebimento da mercadoria e dar entrada no estoque" (click)="receber(p)">
+                    <app-icone nome="entrada" [tamanho]="14" dica="Receber mercadoria" /> Receber
+                  </button>
                 }
                 @if (p.status !== 4 && p.status !== 5) {
-                  <button class="btn btn-sm btn-danger" (click)="cancelar(p)">Cancelar</button>
+                  <button class="btn btn-sm btn-danger" title="Cancelar pedido de compra" (click)="cancelar(p)">
+                    <app-icone nome="bloquear" [tamanho]="14" dica="Cancelar pedido" /> Cancelar
+                  </button>
                 }
               </td>
             </tr>

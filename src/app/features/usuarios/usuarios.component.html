@@ -1,8 +1,13 @@
 <div class="card">
   <div class="card-header">
-    <h2>{{ editando ? 'Editar Usuário' : 'Usuários e Níveis de Acesso' }}</h2>
+    <div>
+      <h2>{{ editando ? 'Editar Usuário e Permissões' : 'Gerenciamento de Usuários, Sistemas e Acessos' }}</h2>
+      <small class="muted">Controle granular de acesso por ambiente (Vértice ERP, Vértice APS e Vértice Admin) e por menu individual.</small>
+    </div>
     @if (!formNovo && !editando) {
-      <button class="btn" (click)="novo()">➕ Novo Usuário</button>
+      <button class="btn" title="Cadastrar novo usuário do sistema" (click)="novo()">
+        <app-icone nome="mais" [tamanho]="16" dica="Novo usuário" /> Novo Usuário
+      </button>
     }
   </div>
 
@@ -38,10 +43,10 @@
             <button
               type="button"
               class="btn-gear"
-              title="Gerenciar Empresas"
+              title="Gerenciar empresas cadastradas"
               (click)="abrirModalEmpresas()"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar empresas" />
             </button>
           </div>
         </div>
@@ -59,34 +64,103 @@
         }
         <div class="form-group checkbox">
           <input id="isAdmin" type="checkbox" [(ngModel)]="form.isAdmin" />
-          <label for="isAdmin">Administrador (acesso a tudo)</label>
+          <label for="isAdmin">Administrador Global (acesso irrestrito aos 3 sistemas)</label>
         </div>
         <div class="form-group checkbox">
           <input id="ativo" type="checkbox" [(ngModel)]="form.ativo" />
           <label for="ativo">Usuário ativo</label>
         </div>
       </div>
+
       @if (!form.isAdmin) {
-        <div class="menus-block">
-          <label>Menus de acesso (marque os que este usuário pode usar)</label>
-          <div class="menus-grid">
-            @for (m of menusDisponiveis; track m) {
-              <label class="menu-chip">
-                <input type="checkbox" [checked]="temMenu(m.codigo)" (change)="toggleMenu(m.codigo)" />
-                <span>{{ m.icon }} {{ m.label }}</span>
-              </label>
+        <div class="acessos-wrap">
+          <div class="acessos-topo">
+            <div>
+              <strong>Controle de Acessos por Sistema e Menu</strong>
+              <small class="muted">Ative sistemas completos ou selecione individualmente os menus permitidos em cada ambiente ({{ menusSelecionados.length }} selecionados).</small>
+            </div>
+            <div class="acessos-acoes-globais">
+              <div class="abas-sistema" role="tablist" aria-label="Filtrar sistemas">
+                <button type="button" class="aba-btn" [class.ativa]="abaSistemaAtiva === 'todos'" (click)="abaSistemaAtiva = 'todos'">Todos (3)</button>
+                @for (s of sistemasPermissao; track s.ambiente) {
+                  <button type="button" class="aba-btn" [class.ativa]="abaSistemaAtiva === s.ambiente" (click)="abaSistemaAtiva = s.ambiente">
+                    {{ s.nome.replace('VÉRTICE ', '') }} ({{ qtdMenusMarcadosSistema(s) }}/{{ s.menus.length }})
+                  </button>
+                }
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary" title="Liberar todos os menus dos 3 sistemas" (click)="marcarTodosSistemas()">Marcar tudo</button>
+              <button type="button" class="btn btn-sm btn-secondary" title="Remover todas as permissões selecionadas" (click)="limparTodosSistemas()">Limpar</button>
+            </div>
+          </div>
+
+          <div class="sistemas-lista">
+            @for (sis of sistemasVisiveis(); track sis.ambiente) {
+              <section class="sistema-card" [attr.data-sis]="sis.ambiente" [class.ativo]="qtdMenusMarcadosSistema(sis) > 0">
+                <header class="sistema-header">
+                  <div class="sistema-id">
+                    <span class="sistema-icone">
+                      <app-icone [nome]="sis.icone" [tamanho]="18" [dica]="sis.nome" />
+                    </span>
+                    <div>
+                      <div class="sistema-titulo-row">
+                        <strong>{{ sis.nome }}</strong>
+                        @if (sistemaTotalmenteMarcado(sis)) {
+                          <span class="badge badge-green">Acesso Completo ({{ sis.menus.length }}/{{ sis.menus.length }})</span>
+                        } @else if (sistemaParcialmenteMarcado(sis)) {
+                          <span class="badge badge-blue">Parcial ({{ qtdMenusMarcadosSistema(sis) }}/{{ sis.menus.length }} menus)</span>
+                        } @else {
+                          <span class="badge badge-gray">Sem Acesso</span>
+                        }
+                      </div>
+                      <small>{{ sis.subtitulo }}</small>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-secondary]="sistemaTotalmenteMarcado(sis)"
+                    [title]="sistemaTotalmenteMarcado(sis) ? 'Revogar todos os menus de ' + sis.nome : 'Liberar todos os menus de ' + sis.nome"
+                    (click)="alternarSistemaInteiro(sis)"
+                  >
+                    <app-icone [nome]="sistemaTotalmenteMarcado(sis) ? 'bloquear' : 'check'" [tamanho]="14" [dica]="sis.nome" />
+                    {{ sistemaTotalmenteMarcado(sis) ? 'Bloquear sistema' : 'Liberar sistema completo' }}
+                  </button>
+                </header>
+
+                <div class="sistema-grupos">
+                  @for (g of gruposDoSistema(sis); track g.nome) {
+                    <div class="grupo-bloco">
+                      <div class="grupo-titulo eyebrow">{{ g.nome }}</div>
+                      <div class="menus-grid">
+                        @for (m of g.itens; track m.codigo) {
+                          <label class="menu-chip" [title]="'Permitir acesso ao menu ' + m.label + ' (' + sis.nome + ')'">
+                            <input type="checkbox" [checked]="temMenu(m.codigo)" (change)="toggleMenu(m.codigo)" />
+                            <app-icone [nome]="m.icon" [tamanho]="15" [dica]="m.label" />
+                            <span>{{ m.label }}</span>
+                          </label>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </section>
             }
           </div>
         </div>
       }
+
       @if (form.isAdmin) {
-        <div class="alert alert-success" style="margin-top:12px">
-          Este usuário é <strong>Administrador</strong> e terá acesso a todos os menus do sistema.
+        <div class="alert alert-success" style="margin-top:14px">
+          Este usuário é <strong>Administrador Global</strong> e possui acesso liberado a todos os sistemas (<strong>VÉRTICE ERP</strong>, <strong>VÉRTICE APS</strong> e <strong>VÉRTICE ADMIN</strong>) e seus respectivos menus.
         </div>
       }
+
       <div class="form-actions">
-        <button class="btn" (click)="salvar()">💾 {{ editando ? 'Atualizar' : 'Salvar' }}</button>
-        <button class="btn btn-secondary" (click)="cancelar()">Cancelar</button>
+        <button class="btn" [title]="editando ? 'Salvar alterações do usuário' : 'Salvar novo usuário'" (click)="salvar()">
+          <app-icone nome="salvar" [tamanho]="16" dica="Salvar usuário" /> {{ editando ? 'Atualizar Permissões' : 'Salvar Usuário' }}
+        </button>
+        <button class="btn btn-secondary" title="Cancelar edição" (click)="cancelar()">Cancelar</button>
       </div>
     </div>
   }
@@ -97,88 +171,96 @@
     <h2>Lista de Usuários ({{ filtrados.length }})</h2>
     <div class="filtros">
       <input class="filtro-input" [(ngModel)]="filtro" (ngModelChange)="onFiltro()"
-        placeholder="🔍 Buscar por nome ou login..." />
-        <select [(ngModel)]="tamanho" (ngModelChange)="onFiltro()">
-          <option [ngValue]="10">10 / pág.</option>
-          <option [ngValue]="25">25 / pág.</option>
-          <option [ngValue]="50">50 / pág.</option>
-        </select>
-      </div>
+        title="Buscar usuários por nome, login ou empresa" placeholder="Buscar por nome, login ou empresa..." />
+      <select [(ngModel)]="tamanho" (ngModelChange)="onFiltro()" title="Quantidade de registros por página">
+        <option [ngValue]="10">10 / pág.</option>
+        <option [ngValue]="25">25 / pág.</option>
+        <option [ngValue]="50">50 / pág.</option>
+      </select>
     </div>
-
-    @if (loading) {
-      <div class="empty">Carregando...</div>
-    }
-    @if (!loading && filtrados.length === 0) {
-      <div class="empty">Nenhum usuário encontrado.</div>
-    }
-
-    @if (!loading && filtrados.length > 0) {
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Login</th>
-            <th>Empresa</th>
-            <th>Nível</th>
-            <th>Menus de Acesso</th>
-            <th>Situação</th>
-            <th>Último Acesso</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (u of paginados; track u) {
-            <tr>
-              <td><strong>{{ u.nome }}</strong></td>
-              <td>{{ u.login }}</td>
-              <td>{{ u.empresaNome || '—' }}</td>
-              <td>
-                <span class="badge" [ngClass]="u.isAdmin ? 'badge-purple' : 'badge-blue'">
-                  {{ u.isAdmin ? 'ADMIN' : 'Usuário' }}
-                </span>
-              </td>
-              <td>
-                @for (m of u.menus; track m) {
-                  <span class="menu-tag">{{ menuLabel(m) }}</span>
-                }
-                @if (!u.menus.length) {
-                  <span class="muted">—</span>
-                }
-              </td>
-              <td>
-                <span class="badge" [ngClass]="u.ativo ? 'badge-green' : 'badge-red'">
-                  {{ u.ativo ? 'Ativo' : 'Inativo' }}
-                </span>
-              </td>
-              <td>{{ u.ultimoAcesso ? (u.ultimoAcesso | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
-              <td class="actions">
-                <button class="btn btn-sm btn-secondary" (click)="editar(u)">Editar</button>
-                @if (!u.isAdmin) {
-                  <button class="btn btn-sm btn-danger" (click)="excluir(u)">Excluir</button>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    }
-
-    @if (!loading && totalPaginas > 1) {
-      <div class="paginacao">
-        <button class="btn btn-sm btn-secondary" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">‹ Anterior</button>
-        <span>Página {{ pagina }} de {{ totalPaginas }}</span>
-        <button class="btn btn-sm btn-secondary" [disabled]="pagina >= totalPaginas" (click)="irPagina(pagina + 1)">Próxima ›</button>
-      </div>
-    }
   </div>
+
+  @if (loading) {
+    <div class="empty">Carregando...</div>
+  }
+  @if (!loading && filtrados.length === 0) {
+    <div class="empty">Nenhum usuário encontrado.</div>
+  }
+
+  @if (!loading && filtrados.length > 0) {
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>Login</th>
+          <th>Empresa</th>
+          <th>Perfil</th>
+          <th>Sistemas e Menus Liberados</th>
+          <th>Situação</th>
+          <th>Último Acesso</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of paginados; track u.id) {
+          <tr>
+            <td><strong>{{ u.nome }}</strong></td>
+            <td class="mono">{{ u.login }}</td>
+            <td>{{ u.empresaNome || '—' }}</td>
+            <td>
+              <span class="badge" [ngClass]="u.isAdmin ? 'badge-purple' : 'badge-blue'">
+                {{ u.isAdmin ? 'ADMIN GLOBAL' : 'Personalizado' }}
+              </span>
+            </td>
+            <td>
+              <div class="resumo-sistemas">
+                @for (r of resumoSistemasUsuario(u); track r.ambiente) {
+                  <span class="badge" [ngClass]="r.classeBadge" [title]="r.dica">{{ r.sigla }}</span>
+                }
+                @if (!u.isAdmin && resumoSistemasUsuario(u).length === 0) {
+                  <span class="muted">Nenhum acesso</span>
+                }
+              </div>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="u.ativo ? 'badge-green' : 'badge-red'">
+                {{ u.ativo ? 'Ativo' : 'Inativo' }}
+              </span>
+            </td>
+            <td>{{ u.ultimoAcesso ? (u.ultimoAcesso | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+            <td class="actions">
+              <button class="btn btn-sm btn-secondary" title="Editar dados, sistemas e menus deste usuário" (click)="editar(u)">
+                <app-icone nome="editar" [tamanho]="14" dica="Editar usuário" /> Editar
+              </button>
+              @if (!u.isAdmin) {
+                <button class="btn btn-sm btn-danger" title="Excluir usuário" (click)="excluir(u)">
+                  <app-icone nome="lixeira" [tamanho]="14" dica="Excluir usuário" /> Excluir
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (!loading && totalPaginas > 1) {
+    <div class="paginacao">
+      <button class="btn btn-sm btn-secondary" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">‹ Anterior</button>
+      <span>Página {{ pagina }} de {{ totalPaginas }}</span>
+      <button class="btn btn-sm btn-secondary" [disabled]="pagina >= totalPaginas" (click)="irPagina(pagina + 1)">Próxima ›</button>
+    </div>
+  }
+</div>
 
 @if (modalEmpresaAberto) {
   <div class="modal-backdrop" (click)="fecharModalEmpresas()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar Empresas</h3>
-        <button type="button" class="btn-close" (click)="fecharModalEmpresas()">✕</button>
+        <h3><app-icone nome="engrenagem" [tamanho]="17" dica="Gerenciar empresas" /> Gerenciar Empresas</h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalEmpresas()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
       <div class="modal-body">
         <div class="nova-opcao-row">
@@ -187,7 +269,9 @@
             (keyup.enter)="adicionarEmpresa()"
             placeholder="Ex.: Matriz Principal, Filial SP..."
           />
-          <button type="button" class="btn btn-sm" (click)="adicionarEmpresa()">+ Adicionar</button>
+          <button type="button" class="btn btn-sm" title="Cadastrar nova empresa" (click)="adicionarEmpresa()">
+            <app-icone nome="mais" [tamanho]="14" dica="Adicionar" /> Adicionar
+          </button>
         </div>
 
         @if (empresas.length === 0) {

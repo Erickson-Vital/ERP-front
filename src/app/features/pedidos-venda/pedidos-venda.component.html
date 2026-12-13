@@ -1,15 +1,25 @@
 <!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
 <div class="card">
   <div class="card-header header-wrap">
-    <h2>🔍 Filtros de Pesquisa — Pedidos de Venda</h2>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="filtro" [tamanho]="18" dica="Filtros de pesquisa" /> Filtros de Pesquisa — Pedidos de Venda
+    </h2>
     <div class="topo-acoes">
       <div class="export-group">
         <span class="export-label">Exportar Lista:</span>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarLista('excel')">📊 Excel</button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarLista('csv')">📄 CSV</button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarLista('pdf')">📑 PDF</button>
+        <button type="button" class="btn btn-sm btn-secondary" title="Exportar lista filtrada em Excel" (click)="exportarLista('excel')">
+          <app-icone nome="planilha" [tamanho]="14" dica="Exportar Excel" /> Excel
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" title="Exportar lista filtrada em CSV" (click)="exportarLista('csv')">
+          <app-icone nome="arquivo" [tamanho]="14" dica="Exportar CSV" /> CSV
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" title="Exportar lista filtrada em PDF" (click)="exportarLista('pdf')">
+          <app-icone nome="download" [tamanho]="14" dica="Exportar PDF" /> PDF
+        </button>
       </div>
-      <button type="button" class="btn" (click)="novoPedido()">+ Adicionar Novo Pedido</button>
+      <button type="button" class="btn" title="Emitir novo pedido de venda" (click)="novoPedido()">
+        <app-icone nome="mais" [tamanho]="16" dica="Novo pedido de venda" /> Adicionar Novo Pedido
+      </button>
     </div>
   </div>
 
@@ -55,8 +65,10 @@
   </div>
 
   <div class="form-actions">
-    <button type="button" class="btn" (click)="aplicarFiltro()">🔍 Filtrar</button>
-    <button type="button" class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+    <button type="button" class="btn" title="Aplicar filtros de pedidos" (click)="aplicarFiltro()">
+      <app-icone nome="busca" [tamanho]="15" dica="Filtrar pedidos" /> Filtrar
+    </button>
+    <button type="button" class="btn btn-secondary" title="Limpar filtros de pesquisa" (click)="limparFiltro()">Limpar Filtro</button>
   </div>
 </div>
 
@@ -138,43 +150,49 @@
                 </span>
               </td>
               <td class="actions acoes-pv">
-                <button type="button" class="btn btn-sm btn-secondary" (click)="visualizar(p)" title="Visualizar Pedido">
-                  Visualizar
+                <button type="button" class="btn btn-sm btn-secondary" (click)="visualizar(p)" title="Visualizar detalhes do pedido">
+                  <app-icone nome="olho" [tamanho]="14" dica="Visualizar pedido" /> Visualizar
                 </button>
 
                 @if (p.status !== 3 && p.status !== 5) {
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="alterar(p)" title="Alterar Pedido">
-                    Alterar
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="alterar(p)" title="Alterar dados do pedido">
+                    <app-icone nome="editar" [tamanho]="14" dica="Alterar pedido" /> Alterar
                   </button>
                 }
 
-                <button type="button" class="btn btn-sm btn-secondary" (click)="duplicar(p)" title="Duplicar Pedido">
-                  Duplicar
+                <button type="button" class="btn btn-sm btn-secondary" (click)="duplicar(p)" title="Duplicar pedido criando uma nova cópia">
+                  <app-icone nome="copiar" [tamanho]="14" dica="Duplicar pedido" /> Duplicar
                 </button>
 
-                <button type="button" class="btn btn-sm btn-secondary" (click)="abrirHistorico(p)" title="Histórico de Alterações">
-                  Histórico
+                <button type="button" class="btn btn-sm btn-secondary" (click)="abrirHistorico(p)" title="Ver histórico de alterações do pedido">
+                  <app-icone nome="relogio" [tamanho]="14" dica="Histórico de alterações" /> Histórico
                 </button>
 
                 <div class="export-inline-wrapper">
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="alternarMenuExport(p.id)">
-                    Exportar ▾
+                  <button type="button" class="btn btn-sm btn-secondary" title="Exportar este pedido" (click)="alternarMenuExport(p.id)">
+                    <app-icone nome="download" [tamanho]="14" dica="Exportar pedido" /> Exportar
                   </button>
                   @if (pedidoMenuExportId === p.id) {
                     <div class="export-dropdown">
-                      <button type="button" (click)="exportarIndividual(p, 'excel')">📊 Excel (.xls)</button>
-                      <button type="button" (click)="exportarIndividual(p, 'csv')">📄 CSV (.csv)</button>
-                      <button type="button" (click)="exportarIndividual(p, 'pdf')">📑 PDF (.pdf)</button>
+                      <button type="button" title="Exportar pedido em Excel" (click)="exportarIndividual(p, 'excel')">
+                        <app-icone nome="planilha" [tamanho]="14" dica="Excel" /> Excel (.xls)
+                      </button>
+                      <button type="button" title="Exportar pedido em CSV" (click)="exportarIndividual(p, 'csv')">
+                        <app-icone nome="arquivo" [tamanho]="14" dica="CSV" /> CSV (.csv)
+                      </button>
+                      <button type="button" title="Exportar pedido em PDF" (click)="exportarIndividual(p, 'pdf')">
+                        <app-icone nome="download" [tamanho]="14" dica="PDF" /> PDF (.pdf)
+                      </button>
                     </div>
                   }
                 </div>
 
                 @if (p.status !== 3 && p.status !== 5) {
-                  <button type="button" class="btn btn-sm btn-success" (click)="faturar(p)">
-                    Faturar
+                  <button type="button" class="btn btn-sm btn-success" title="Faturar pedido e baixar estoque" (click)="faturar(p)">
+                    <app-icone nome="check" [tamanho]="14" dica="Faturar pedido" /> Faturar
                   </button>
-                  <button type="button" class="btn btn-sm btn-danger" (click)="cancelar(p)">
-                    Cancelar
+                  <button type="button" class="btn btn-sm btn-danger" title="Cancelar pedido de venda" (click)="cancelar(p)">
+                    <app-icone nome="bloquear" [tamanho]="14" dica="Cancelar pedido" /> Cancelar
                   </button>
                 }
               </td>
@@ -201,8 +219,12 @@
   <div class="modal-backdrop" (click)="fecharHistorico()">
     <div class="modal-box modal-historico" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>📜 Histórico de Alterações — {{ pedidoHistoricoSelecionado.numero }}</h3>
-        <button type="button" class="btn-close" (click)="fecharHistorico()">✕</button>
+        <h3 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="relogio" [tamanho]="17" dica="Histórico de alterações" /> Histórico de Alterações — {{ pedidoHistoricoSelecionado.numero }}
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharHistorico()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">

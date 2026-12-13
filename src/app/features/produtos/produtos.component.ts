@@ -6,10 +6,11 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Produto, UnidadeMedida, FamiliaProduto } from '../../core/models';
 import { paginar, totalPaginas, normalizar } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-produtos',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './produtos.component.html',
   styleUrl: './produtos.component.css'
 })

@@ -1,34 +1,33 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from './auth.service';
+import { codigoMenuSecaoAps } from './menus';
 
-/** Bloqueia rotas para quem não está logado ou não tem acesso ao menu da rota. */
+/** Bloqueia rotas para quem não está logado ou não tem acesso ao sistema/menu da rota. */
 @Injectable({ providedIn: 'root' })
 export class AuthGuard implements CanActivate {
   constructor(private auth: AuthService, private router: Router) {}
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
     if (!this.auth.autenticado) {
-      this.router.navigate(['/login'], { queryParams: { redirect: state.url } });
+      const queryParams = state.url && state.url !== '/portal' && state.url !== '/'
+        ? { redirect: state.url }
+        : undefined;
+      this.router.navigate(['/login'], { queryParams });
       return false;
     }
-    const menu = route.data?.['menu'] as string | undefined;
-    if (menu && !this.auth.temAcesso(menu)) {
-      // Sem acesso ao menu: manda para a primeira tela permitida
-      this.router.navigate([this.rotaInicial()]);
-      return false;
-    }
-    return true;
-  }
 
-  /** Primeira rota que o usuário pode acessar. */
-  private rotaInicial(): string {
-    const s = this.auth.sessaoAtual;
-    if (!s) return '/login';
-    const ordem = ['painel', 'estoque', 'pedidos-venda', 'pedidos-compra', 'clientes', 'fornecedores', 'produtos', 'financeiro', 'usuarios', 'auditoria'];
-    for (const m of ordem) {
-      if (s.isAdmin || s.menus.indexOf(m) >= 0) return '/' + m;
+    let menu = route.data?.['menu'] as string | undefined;
+    const secaoAps = route.params?.['secao'] as string | undefined;
+    if (menu === 'aps-dinamico' && secaoAps) {
+      menu = codigoMenuSecaoAps(secaoAps);
     }
-    return '/login';
+
+    if (menu && !this.auth.temAcesso(menu)) {
+      this.router.navigate(['/portal']);
+      return false;
+    }
+
+    return true;
   }
 }
