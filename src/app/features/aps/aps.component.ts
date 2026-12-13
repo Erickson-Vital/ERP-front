@@ -1,17 +1,44 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import {
   ApsAlocacaoDiaria,
+  ApsCargaRecurso,
   ApsItemProgramado,
   ApsPlano,
   EstoqueProjetadoItem,
+  OrdemProducao,
   ParadaCalendario,
   Recurso
 } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
+
+export type SecaoAps =
+  | 'cockpit'
+  | 'planejamento-mestre'
+  | 'necessidades'
+  | 'programacao'
+  | 'sequenciamento'
+  | 'quadro-recursos'
+  | 'capacidade'
+  | 'disponibilidade'
+  | 'gargalos'
+  | 'simulacao'
+  | 'comparacao-cenarios'
+  | 'previsto-realizado'
+  | 'alertas';
+
+export interface AlertaApsView {
+  severidade: 'critico' | 'atencao' | 'info';
+  categoria: string;
+  titulo: string;
+  detalhe: string;
+  rotaAcao: string;
+  labelAcao: string;
+}
 
 export interface GanttDia {
   iso: string;
@@ -64,17 +91,33 @@ export interface GanttLinha {
   barras: GanttBarra[];
 }
 
+const SECOES_VALIDAS: SecaoAps[] = [
+  'cockpit',
+  'planejamento-mestre',
+  'necessidades',
+  'programacao',
+  'sequenciamento',
+  'quadro-recursos',
+  'capacidade',
+  'disponibilidade',
+  'gargalos',
+  'simulacao',
+  'comparacao-cenarios',
+  'previsto-realizado',
+  'alertas'
+];
+
 @Component({
   selector: 'app-aps',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, IconeComponent],
   templateUrl: './aps.component.html',
   styleUrl: './aps.component.css'
 })
 export class ApsComponent implements OnInit {
+  secaoAtiva: SecaoAps = 'cockpit';
   regraPrioridade = 'edd';
   horizonteDias = 30;
-  abaAtiva: 'gantt' | 'entregas' | 'recursos' | 'materiais' | 'fila' = 'gantt';
 
   // Controles do Gráfico de Gantt
   modoGantt: 'recursos' | 'pedidos' = 'recursos';
@@ -92,25 +135,46 @@ export class ApsComponent implements OnInit {
   plano: ApsPlano | null = null;
   estoqueProjetado: EstoqueProjetadoItem[] = [];
   recursos: Recurso[] = [];
+  ordensProducao: OrdemProducao[] = [];
+  paradas: ParadaCalendario[] = [];
+
   filtroRecursoFila = '';
+  filtroSeveridadeAlerta: 'todos' | 'critico' | 'atencao' = 'todos';
   itemEtapasAbertoIdx: number | null = null;
 
-  // Modal de Calendário de Paradas / Feriados
+  // Formulário de Paradas / Feriados (Disponibilidade de Recursos + Modal rápido)
   modalParadasAberto = false;
-  paradas: ParadaCalendario[] = [];
   novaParadaDescricao = '';
   novaParadaInicio = '';
   novaParadaFim = '';
   novaParadaRecursoId = '';
   salvandoParada = false;
 
-  constructor(private api: ApiService) {}
+  constructor(
+    private api: ApiService,
+    private route: ActivatedRoute,
+    private router: Router
+  ) {}
 
   ngOnInit() {
     const hoje = this.formatarIsoLocal(new Date());
     this.novaParadaInicio = hoje;
     this.novaParadaFim = hoje;
 
+    this.route.paramMap.subscribe(params => {
+      const p = (params.get('secao') || 'cockpit') as SecaoAps;
+      if (SECOES_VALIDAS.includes(p)) {
+        this.secaoAtiva = p;
+      } else {
+        this.router.navigate(['/aps/cockpit'], { replaceUrl: true });
+      }
+    });
+
+    this.carregarDadosApoio();
+    this.simular();
+  }
+
+  carregarDadosApoio() {
     this.api.getRecursos().subscribe({
       next: r => {
         this.recursos = (r || []).filter(x => x.ativo);
@@ -118,6 +182,7 @@ export class ApsComponent implements OnInit {
       },
       error: () => {}
     });
+
     this.api.getParadasAps().subscribe({
       next: p => {
         this.paradas = p || [];
@@ -125,7 +190,20 @@ export class ApsComponent implements OnInit {
       },
       error: () => {}
     });
-    this.simular();
+
+    this.api.getOrdensProducao().subscribe({
+      next: ops => (this.ordensProducao = ops || []),
+      error: () => {}
+    });
+  }
+
+  irParaSecao(secao: SecaoAps, recursoIdFiltro?: string) {
+    if (recursoIdFiltro !== undefined) {
+      this.filtroRecursoGantt = recursoIdFiltro;
+      this.filtroRecursoFila = recursoIdFiltro;
+      this.reconstruirGantt();
+    }
+    this.router.navigate(['/aps', secao]);
   }
 
   simular() {
@@ -150,6 +228,172 @@ export class ApsComponent implements OnInit {
       next: est => (this.estoqueProjetado = est || []),
       error: () => {}
     });
+
+    this.api.getOrdensProducao().subscribe({
+      next: ops => (this.ordensProducao = ops || []),
+      error: () => {}
+    });
+  }
+
+  // =========================================================================
+  // INDICADORES REAIS DO COCKPIT INDUSTRIAL, CAPACIDADE, GARGALOS E ALERTAS
+  // =========================================================================
+  get totalOrdensProgramadas(): number {
+    if (!this.plano) return 0;
+    return this.plano.resumo.ordensJaEmAndamento + this.plano.resumo.novasOrdensSugeridas;
+  }
+
+  get capacidadeMediaUtilizada(): number {
+    if (!this.plano || !this.plano.cargaRecursos.length) return 0;
+    const capTotal = this.plano.cargaRecursos.reduce((s, r) => s + (r.capacidadeHorizonteHoras || 0), 0);
+    const alocTotal = this.plano.cargaRecursos.reduce((s, r) => s + (r.horasTotaisAlocadas || 0), 0);
+    if (capTotal <= 0) return 0;
+    return Math.min(999, Math.round((alocTotal / capTotal) * 1000) / 10);
+  }
+
+  get totalHorasAlocadasHorizonte(): number {
+    if (!this.plano) return 0;
+    return Math.round(this.plano.cargaRecursos.reduce((s, r) => s + (r.horasTotaisAlocadas || 0), 0) * 10) / 10;
+  }
+
+  get totalCapacidadeHorizonte(): number {
+    if (!this.plano) return 0;
+    return Math.round(this.plano.cargaRecursos.reduce((s, r) => s + (r.capacidadeHorizonteHoras || 0), 0) * 10) / 10;
+  }
+
+  get recursosOperandoHoje(): number {
+    if (!this.recursos.length) return 0;
+    const hojeIso = this.formatarIsoLocal(new Date());
+    const dow = new Date().getDay();
+    return this.recursos.filter(r => {
+      if (dow === 6 && !r.trabalhaSabado) return false;
+      if (dow === 0 && !r.trabalhaDomingo) return false;
+      const parado = this.paradas.some(p => {
+        if (p.recursoId && p.recursoId !== r.id) return false;
+        const ini = (p.dataInicio || '').substring(0, 10);
+        const fim = (p.dataFim || '').substring(0, 10);
+        return hojeIso >= ini && hojeIso <= fim;
+      });
+      return !parado;
+    }).length;
+  }
+
+  get recursosOrdenadosPorCarga(): ApsCargaRecurso[] {
+    if (!this.plano) return [];
+    return [...this.plano.cargaRecursos].sort((a, b) => b.percentualOcupacao - a.percentualOcupacao);
+  }
+
+  get recursosGargalo(): ApsCargaRecurso[] {
+    return this.recursosOrdenadosPorCarga.filter(r => r.ehGargalo || r.percentualOcupacao >= 75);
+  }
+
+  cargaDoRecurso(recursoId: string): ApsCargaRecurso | undefined {
+    return this.plano?.cargaRecursos.find(c => c.recursoId === recursoId);
+  }
+
+  get alertasProducao(): AlertaApsView[] {
+    if (!this.plano) return [];
+    const lista: AlertaApsView[] = [];
+
+    for (const item of this.plano.itensProgramados) {
+      const ref = item.origemTipo === 'OrdemProducao'
+        ? (item.ordemProducaoNumero || 'OP')
+        : (item.pedidoVendaNumero || 'Pedido');
+
+      if (!item.noPrazo && item.diasAtraso > 0) {
+        lista.push({
+          severidade: 'critico',
+          categoria: 'Prazo de Entrega',
+          titulo: `${ref} — ${item.produtoCodigo} com atraso projetado de ${item.diasAtraso} dia(s)`,
+          detalhe: `Cliente: ${item.clienteNome || 'Interno'} · Conclusão prevista em ${this.formatarBr(item.dataConclusaoPrevista)} para necessidade em ${this.formatarBr(item.dataSolicitada)}.`,
+          rotaAcao: 'programacao',
+          labelAcao: 'Ver no Gantt'
+        });
+      }
+
+      if (item.restricaoMaterial) {
+        lista.push({
+          severidade: 'atencao',
+          categoria: 'Restrição de Insumo',
+          titulo: `${ref} (${item.produtoCodigo}) condicionado a abastecimento`,
+          detalhe: item.restricaoMaterial,
+          rotaAcao: 'necessidades',
+          labelAcao: 'Ver Necessidades'
+        });
+      }
+
+      if (item.quantidadeProduzir > 0 && !item.possuiRoteiro) {
+        lista.push({
+          severidade: 'info',
+          categoria: 'Engenharia / Roteiro',
+          titulo: `Produto ${item.produtoCodigo} programado via Lead Time padrão`,
+          detalhe: 'Este item possui demanda de produção mas ainda não tem Roteiro ativo vinculado a recursos.',
+          rotaAcao: 'planejamento-mestre',
+          labelAcao: 'Ver Planejamento'
+        });
+      }
+    }
+
+    for (const mat of this.plano.materiaisNecessarios) {
+      if (mat.faltaLiquidaComprar > 0) {
+        lista.push({
+          severidade: 'critico',
+          categoria: 'Falta de Matéria-Prima',
+          titulo: `Comprar ${mat.faltaLiquidaComprar} ${mat.unidadeSigla} de ${mat.produtoCodigo} — ${mat.produtoDescricao}`,
+          detalhe: `Necessidade bruta: ${mat.quantidadeBrutaNecessaria} ${mat.unidadeSigla} · Saldo físico: ${mat.saldoFisico} ${mat.unidadeSigla} · Lead time compra: ${mat.leadTimeDias}d.`,
+          rotaAcao: 'necessidades',
+          labelAcao: 'Explosão BOM'
+        });
+      }
+    }
+
+    for (const rec of this.plano.cargaRecursos) {
+      if (rec.ehGargalo && rec.horasTotaisAlocadas > 0) {
+        lista.push({
+          severidade: rec.percentualOcupacao >= 85 ? 'critico' : 'atencao',
+          categoria: 'Recurso Gargalo',
+          titulo: `${rec.recursoCodigo} — ${rec.recursoNome} com ${rec.percentualOcupacao}% de ocupação`,
+          detalhe: `${rec.horasTotaisAlocadas}h alocadas de ${rec.capacidadeHorizonteHoras}h disponíveis nos próximos ${this.plano.horizonteDias} dias.`,
+          rotaAcao: 'gargalos',
+          labelAcao: 'Analisar Gargalo'
+        });
+      }
+    }
+
+    return lista;
+  }
+
+  get alertasFiltrados(): AlertaApsView[] {
+    if (this.filtroSeveridadeAlerta === 'todos') return this.alertasProducao;
+    return this.alertasProducao.filter(a => a.severidade === this.filtroSeveridadeAlerta);
+  }
+
+  get ordensMonitoradas(): OrdemProducao[] {
+    return this.ordensProducao.filter(o => o.status !== 5);
+  }
+
+  percentualExecucaoOp(op: OrdemProducao): number {
+    if (op.status === 4) return 100;
+    if (!op.totalHorasPlanejadas || op.totalHorasPlanejadas <= 0) return 0;
+    return Math.min(100, Math.round((op.totalHorasApontadas / op.totalHorasPlanejadas) * 100));
+  }
+
+  statusOpTexto(s: number): string {
+    const m: Record<number, string> = { 1: 'Planejada', 2: 'Liberada', 3: 'Em Produção', 4: 'Concluída', 5: 'Cancelada' };
+    return m[s] || '—';
+  }
+
+  statusOpBadge(s: number): string {
+    if (s === 4) return 'badge-green';
+    if (s === 3) return 'badge-yellow';
+    if (s === 2) return 'badge-blue';
+    return 'badge-gray';
+  }
+
+  private formatarBr(iso?: string | null): string {
+    if (!iso || iso.length < 10) return '—';
+    const [a, m, d] = iso.substring(0, 10).split('-');
+    return `${d}/${m}/${a}`;
   }
 
   // =========================================================================
@@ -206,7 +450,6 @@ export class ApsComponent implements OnInit {
       }
     }
 
-    // Limite de segurança visual de 90 colunas no Gantt
     const totalDias = Math.min(90, Math.max(14, this.diffDias(menorData, maiorData) + 2));
     const nomesSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
     const hojeIso = this.formatarIsoLocal(hoje);
@@ -554,7 +797,7 @@ export class ApsComponent implements OnInit {
   corBarra(pct: number): string {
     if (pct >= 85) return 'var(--bad)';
     if (pct >= 60) return 'var(--warn)';
-    return 'var(--ok)';
+    return 'var(--acc)';
   }
 
   // ===== Calendário de Feriados e Paradas Programadas =====

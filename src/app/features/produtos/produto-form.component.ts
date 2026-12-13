@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Produto, ProdutoCreate, UnidadeMedida, FamiliaProduto, OpcaoCategoria } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 export type TipoListaProduto =
   | 'tipo'
@@ -17,7 +18,7 @@ export type TipoListaProduto =
 
 @Component({
   selector: 'app-produto-form',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './produto-form.component.html',
   styleUrl: './produto-form.component.css'
 })

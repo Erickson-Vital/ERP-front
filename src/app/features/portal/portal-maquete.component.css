@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.maquete-palco {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.35s ease;
+}
+
+.maquete-palco[data-tipo='erp'] {
+  background: radial-gradient(circle at 50% 42%, #fffbeb 0%, #f1f5f9 68%, #e8eef5 100%);
+}
+.maquete-palco[data-tipo='aps'] {
+  background: radial-gradient(circle at 50% 38%, #102a49 0%, #091526 70%, #060d18 100%);
+}
+.maquete-palco[data-tipo='admin'] {
+  background: radial-gradient(circle at 50% 40%, #f1f5f9 0%, #e2e8f0 66%, #cbd5e1 100%);
+}
+
+.maquete-aura {
+  position: absolute;
+  inset: 12% 16%;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.45s ease;
+}
+.maquete-palco[data-tipo='erp'] .maquete-aura { background: rgba(245, 185, 21, 0.45); }
+.maquete-palco[data-tipo='aps'] .maquete-aura { background: rgba(34, 211, 238, 0.45); }
+.maquete-palco[data-tipo='admin'] .maquete-aura { background: rgba(37, 99, 235, 0.35); }
+
+.maquete-palco.ativa .maquete-aura {
+  opacity: 0.72;
+  transform: scale(1.08);
+}
+
+.maquete-canvas {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.38s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.maquete-canvas.pronto {
+  opacity: 1;
+  transform: scale(1);
+}
+.maquete-palco.ativa .maquete-canvas.pronto {
+  transform: scale(1.045);
+}
+
+/* Fallback em camadas SVG com animações independentes somente no hover */
+.maquete-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  transition: opacity 0.25s ease;
+}
+.maquete-fallback.oculto {
+  opacity: 0;
+  pointer-events: none;
+}
+.fb-svg {
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  overflow: visible;
+}
+
+.fb-empilhadeira, .fb-caixa-mov, .fb-caixa-mov2, .fb-engrenagem, .fb-robo, .fb-holo, .fb-escudo, .fb-avatar, .fb-arco-cad {
+  transition: transform 0.45s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.maquete-palco.ativa .fb-empilhadeira { animation: fb-deslizar 2.6s ease-in-out infinite alternate; }
+.maquete-palco.ativa .fb-caixa-mov { animation: fb-esteira 2.2s linear infinite; }
+.maquete-palco.ativa .fb-caixa-mov2 { animation: fb-esteira 2.2s linear infinite 1.1s; }
+.maquete-palco.ativa .fb-engrenagem { animation: fb-girar 4.5s linear infinite; }
+.maquete-palco.ativa .fb-robo { animation: fb-oscilar 2.4s ease-in-out infinite alternate; }
+.maquete-palco.ativa .fb-holo,
+.maquete-palco.ativa .fb-escudo,
+.maquete-palco.ativa .fb-avatar { animation: fb-flutuar 2.2s ease-in-out infinite alternate; }
+.maquete-palco.ativa .fb-arco-cad { transform: translateY(-4px); }
+.maquete-palco.ativa .fb-fluxo { animation: fb-trilha 1.4s linear infinite; }
+
+@keyframes fb-deslizar { from { transform: translateX(-8px); } to { transform: translateX(10px); } }
+@keyframes fb-esteira { from { transform: translateX(-6px); } to { transform: translateX(22px); } }
+@keyframes fb-girar { to { transform: rotate(360deg); } }
+@keyframes fb-oscilar { from { transform: rotate(-6deg); } to { transform: rotate(8deg); } }
+@keyframes fb-flutuar { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes fb-trilha { to { stroke-dashoffset: -22; } }

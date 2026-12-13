@@ -6,10 +6,11 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Bom, BomCreate, BomItem, Produto, OpcaoCategoria } from '../../core/models';
 import { normalizar } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-bom-form',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './bom-form.component.html',
   styleUrl: './bom-form.component.css'
 })

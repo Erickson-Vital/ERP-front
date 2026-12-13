@@ -5,10 +5,11 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { EstoqueProduto, MovimentacaoCreate, Produto, Armazem, MovimentacaoEstoque } from '../../core/models';
 import { filtrarPor, paginar, totalPaginas } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
     selector: 'app-estoque',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, IconeComponent],
     templateUrl: './estoque.component.html',
     styleUrl: './estoque.component.css'
 })

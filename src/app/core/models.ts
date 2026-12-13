@@ -63,6 +63,8 @@ export interface Cliente {
   formasPagamentoAceitas?: string;
   observacoesPagamento?: string;
 
+  dataUltimaCompra?: string | null;
+  totalPedidos?: number;
   dataCadastro: string;
 }
 

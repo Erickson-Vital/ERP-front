@@ -1,51 +1,95 @@
-<!-- Tela de login: layout sem menu -->
-@if (ehLogin) {
+<!-- Telas de tela cheia sem sidebar (Login e Portal de Acesso 3D) -->
+@if (ehTelaCheia) {
   <router-outlet></router-outlet>
 }
 
-<!-- Layout principal: apenas quando logado -->
-@if (!ehLogin && menu.length > 0) {
-  <div class="layout">
-    <aside class="sidebar">
-      <a class="brand" routerLink="/painel">
-        <span class="brand-logo listra" aria-hidden="true"></span>
-        <span class="brand-texto">
-          <strong>VÉRTICE</strong>
-          <small class="eyebrow">ERP industrial</small>
-        </span>
-      </a>
+<!-- Plataforma VÉRTICE (ERP + APS + ADMIN): layout com sidebar dedicada ao ambiente ativo -->
+@if (temSessaoAtiva) {
+  <div class="layout" [class.sidebar-fechada]="sidebarRecolhida && !ehMobile">
+    <aside class="sidebar" [class.recolhida]="sidebarRecolhida && !ehMobile">
+      <!-- Marca VÉRTICE + botão recolher/expandir sidebar -->
+      <div class="brand-row">
+        <a class="brand" routerLink="/portal" title="Voltar ao Portal de Acesso 3D Vértice">
+          <span class="brand-logo listra" aria-hidden="true"></span>
+          @if (!sidebarRecolhida || ehMobile) {
+            <span class="brand-texto">
+              <strong>VÉRTICE</strong>
+              <small class="eyebrow">{{ subtituloMarca }}</small>
+            </span>
+          }
+        </a>
 
-      <nav aria-label="Menu principal">
+        @if (!ehMobile) {
+          <button
+            type="button"
+            class="btn-recolher"
+            [title]="sidebarRecolhida ? 'Expandir barra lateral' : 'Recolher barra lateral'"
+            [attr.aria-label]="sidebarRecolhida ? 'Expandir barra lateral' : 'Recolher barra lateral'"
+            (click)="alternarSidebar()"
+          >
+            <app-icone [nome]="sidebarRecolhida ? 'sidebar-expandir' : 'sidebar-recolher'" [tamanho]="16" [dica]="sidebarRecolhida ? 'Expandir menu' : 'Recolher menu'" />
+          </button>
+        }
+      </div>
+
+      <!-- Seletor de Ambientes (VÉRTICE ERP / VÉRTICE APS / VÉRTICE ADMIN) -->
+      <app-seletor-ambiente
+        [ambienteAtivo]="ambiente"
+        [recolhido]="sidebarRecolhida && !ehMobile"
+        [compacto]="ehMobile"
+        [podeAcessarErp]="podeAcessarErp"
+        [podeAcessarAps]="podeAcessarAps"
+        [podeAcessarAdmin]="podeAcessarAdmin"
+        (trocar)="trocarAmbiente($event)"
+      />
+
+      <!-- Navegação exclusiva do ambiente ativo -->
+      <nav [attr.aria-label]="'Menu Vértice ' + ambiente.toUpperCase()">
         @for (g of grupos; track g.nome) {
-          <div class="nav-grupo eyebrow">{{ g.nome }}</div>
+          @if (!sidebarRecolhida || ehMobile) {
+            <div class="nav-grupo eyebrow">{{ g.nome }}</div>
+          } @else {
+            <div class="nav-divisor" [title]="g.nome"></div>
+          }
+
           @for (item of g.itens; track item.codigo) {
             @if (item.filhos?.length) {
               <div class="nav-item-wrapper">
                 <a
                   [routerLink]="item.route"
                   [class.active]="itemPaiAtivo(item)"
+                  [title]="item.label + ' (' + g.nome + ')'"
                   (click)="submenusAbertos[item.codigo] = true"
                   class="nav-item"
                 >
-                  <app-icone [nome]="item.codigo" />
-                  <span class="nav-label">{{ item.label }}</span>
-                  <button
-                    type="button"
-                    class="btn-submenu-toggle"
-                    [class.aberto]="submenuEstaAberto(item.codigo)"
-                    (click)="alternarSubmenu(item.codigo, $event)"
-                    [attr.aria-expanded]="submenuEstaAberto(item.codigo)"
-                    aria-label="Expandir ou recolher sub-menu"
-                  >
-                    <app-icone nome="chevron" [tamanho]="14" />
-                  </button>
+                  <app-icone [nome]="item.icon" [dica]="item.label" />
+                  @if (!sidebarRecolhida || ehMobile) {
+                    <span class="nav-label">{{ item.label }}</span>
+                    <button
+                      type="button"
+                      class="btn-submenu-toggle"
+                      [class.aberto]="submenuEstaAberto(item.codigo)"
+                      (click)="alternarSubmenu(item.codigo, $event)"
+                      [attr.aria-expanded]="submenuEstaAberto(item.codigo)"
+                      title="Expandir ou recolher sub-menu"
+                      aria-label="Expandir ou recolher sub-menu"
+                    >
+                      <app-icone nome="chevron" [tamanho]="14" dica="Expandir ou recolher sub-menu" />
+                    </button>
+                  }
                 </a>
 
-                @if (submenuEstaAberto(item.codigo)) {
+                @if (sidebarRecolhida && !ehMobile) {
+                  @for (sub of item.filhos; track sub.route) {
+                    <a [routerLink]="sub.route" routerLinkActive="active" [title]="item.label + ' › ' + sub.label" class="nav-item nav-sub-recolhido">
+                      <app-icone [nome]="sub.icon" [tamanho]="16" [dica]="sub.label" />
+                    </a>
+                  }
+                } @else if (submenuEstaAberto(item.codigo)) {
                   <div class="nav-sublista">
                     @for (sub of item.filhos; track sub.route) {
-                      <a [routerLink]="sub.route" routerLinkActive="active" class="nav-subitem">
-                        <app-icone [nome]="iconeSub(sub.route)" [tamanho]="15" />
+                      <a [routerLink]="sub.route" routerLinkActive="active" [title]="'Ir para ' + sub.label" class="nav-subitem">
+                        <app-icone [nome]="sub.icon" [tamanho]="15" [dica]="sub.label" />
                         <span>{{ sub.label }}</span>
                       </a>
                     }
@@ -53,24 +97,44 @@
                 }
               </div>
             } @else {
-              <a [routerLink]="item.route" routerLinkActive="active" class="nav-item">
-                <app-icone [nome]="item.codigo" />
-                <span class="nav-label">{{ item.label }}</span>
-                @if (item.codigo === 'galpao') { <span class="badge badge-yellow nav-novo">3D</span> }
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                [title]="item.label + ' (' + g.nome + ')' + (item.futuro ? ' — Módulo previsto' : '')"
+                class="nav-item"
+              >
+                <app-icone [nome]="item.icon" [dica]="item.label" />
+                @if (!sidebarRecolhida || ehMobile) {
+                  <span class="nav-label">{{ item.label }}</span>
+                  @if (item.codigo === 'galpao') {
+                    <span class="badge badge-yellow nav-novo">3D</span>
+                  }
+                  @if (item.codigo === 'aps-producao-3d') {
+                    <span class="badge badge-blue nav-novo">3D</span>
+                  }
+                  @if (item.futuro) {
+                    <span class="badge badge-gray nav-novo" title="Estrutura preparada para futura evolução">Futuro</span>
+                  }
+                }
               </a>
             }
           }
         }
       </nav>
 
-      <div class="sidebar-user">
+      <!-- Sessão compartilhada: Empresa + Usuário logado -->
+      <div class="sidebar-user" [title]="usuarioNome + ' · ' + empresaNome">
         <span class="user-avatar">{{ (usuarioNome || '?')[0] }}</span>
-        <div class="user-text">
-          <strong>{{ usuarioNome }}</strong>
-          <small>{{ usuarioLogin }}{{ isAdmin ? ' · Admin' : '' }}</small>
-        </div>
-        <button class="btn-icone" (click)="sair()" title="Sair do sistema" aria-label="Sair do sistema">
-          <app-icone nome="sair" [tamanho]="17" />
+        @if (!sidebarRecolhida || ehMobile) {
+          <div class="user-text">
+            <strong>{{ usuarioNome }}</strong>
+            <small class="user-empresa" [title]="'Empresa ativa: ' + empresaNome">
+              <app-icone nome="empresa" [tamanho]="11" dica="Empresa" /> {{ empresaNome }}
+            </small>
+          </div>
+        }
+        <button class="btn-icone btn-sair" (click)="sair()" title="Encerrar sessão e sair do sistema" aria-label="Sair do sistema">
+          <app-icone nome="sair" [tamanho]="16" dica="Sair" />
         </button>
       </div>
     </aside>
@@ -78,20 +142,41 @@
     <main class="content">
       <header class="topbar">
         <div class="topbar-titulo">
-          <span class="eyebrow">{{ grupoAtual }}</span>
+          <!-- Breadcrumbs navegáveis -->
+          <nav class="breadcrumbs" aria-label="Localização atual">
+            @for (b of breadcrumbs; track $index; let ultimo = $last) {
+              @if (b.route && !ultimo) {
+                <a [routerLink]="b.route" class="crumb-link">{{ b.label }}</a>
+              } @else {
+                <span class="crumb-txt" [class.crumb-atual]="ultimo">{{ b.label }}</span>
+              }
+              @if (!ultimo) {
+                <span class="crumb-sep" aria-hidden="true">›</span>
+              }
+            }
+          </nav>
           <h1>{{ tituloAtual }}</h1>
         </div>
 
-        <button class="busca-gatilho" type="button" (click)="abrirBusca()">
-          <app-icone nome="busca" [tamanho]="16" />
-          <span>Ir para uma tela…</span>
+        <span class="empresa-pill" [title]="'Empresa logada: ' + empresaNome">
+          <app-icone nome="empresa" [tamanho]="14" dica="Empresa ativa" />
+          <span>{{ empresaNome }}</span>
+        </span>
+
+        <button class="busca-gatilho" type="button" title="Pesquisa rápida nos ambientes ERP, APS e Admin (Ctrl+K)" (click)="abrirBusca()">
+          <app-icone nome="busca" [tamanho]="16" dica="Buscar tela" />
+          <span>Pesquisar módulo…</span>
           <kbd>Ctrl K</kbd>
         </button>
 
-        <button class="btn-icone" type="button" (click)="alternarTema()"
-                [attr.aria-label]="temaClaro ? 'Usar tema escuro' : 'Usar tema claro'"
-                [title]="temaClaro ? 'Tema escuro' : 'Tema claro'">
-          <app-icone [nome]="temaClaro ? 'lua' : 'sol'" [tamanho]="17" />
+        <a routerLink="/portal" class="btn-icone" title="Voltar ao Portal de Acesso 3D" aria-label="Portal de Acesso 3D">
+          <app-icone nome="portal" [tamanho]="17" dica="Portal 3D" />
+        </a>
+
+        <button class="btn-icone" type="button" (click)="alternarTemaAmbiente()"
+                [attr.aria-label]="modoEscuroAtivo ? 'Alternar para modo claro' : 'Alternar para modo escuro'"
+                [title]="modoEscuroAtivo ? 'Mudar para modo claro' : 'Mudar para modo escuro'">
+          <app-icone [nome]="modoEscuroAtivo ? 'sol' : 'lua'" [tamanho]="17" [dica]="modoEscuroAtivo ? 'Modo claro' : 'Modo escuro'" />
         </button>
 
         <span class="topbar-hora">
@@ -106,25 +191,35 @@
     </main>
   </div>
 
+  <!-- Pesquisa Global (Ctrl+K) integrada aos três ambientes -->
   @if (buscaAberta) {
     <div class="busca-fundo" (click)="fecharBusca()">
-      <div class="busca" role="dialog" aria-modal="true" aria-label="Busca rápida" (click)="$event.stopPropagation()">
+      <div class="busca" role="dialog" aria-modal="true" aria-label="Pesquisa global Vértice" (click)="$event.stopPropagation()">
         <div class="busca-campo">
-          <app-icone nome="busca" [tamanho]="18" />
+          <app-icone nome="busca" [tamanho]="18" dica="Pesquisar" />
           <input #campoBusca [value]="termo" (input)="termo = $any($event.target).value; filtrar()"
-                 placeholder="Buscar tela: pedidos, estoque, financeiro…" aria-label="Buscar tela" autocomplete="off" />
+                 placeholder="Ir para tela do ERP, APS ou Admin (ex.: portal, gantt, clientes, usuários)…" aria-label="Buscar tela" autocomplete="off" />
           <kbd>Esc</kbd>
         </div>
         <div class="busca-lista" role="listbox">
           @for (r of resultados; track r.route; let i = $index) {
             <button type="button" class="busca-item" role="option" [class.sel]="i === selecionado"
                     [attr.aria-selected]="i === selecionado" (mouseenter)="selecionado = i" (click)="irPara(r)">
-              <span class="busca-icone"><app-icone [nome]="r.icone" [tamanho]="16" /></span>
+              <span class="busca-icone"><app-icone [nome]="r.icone" [tamanho]="16" [dica]="r.label" /></span>
               <span class="busca-label">{{ r.label }}</span>
               <span class="busca-grupo eyebrow">{{ r.grupo }}</span>
+              <span
+                class="badge"
+                [class.badge-yellow]="r.ambiente === 'erp'"
+                [class.badge-blue]="r.ambiente === 'aps'"
+                [class.badge-purple]="r.ambiente === 'admin'"
+                [class.badge-gray]="r.ambiente === 'portal'"
+              >
+                {{ r.ambiente.toUpperCase() }}
+              </span>
             </button>
           } @empty {
-            <div class="empty">Nenhuma tela encontrada.</div>
+            <div class="empty">Nenhum módulo encontrado para "{{ termo }}".</div>
           }
         </div>
         <div class="busca-rodape eyebrow">
@@ -136,7 +231,7 @@
   }
 }
 
-<!-- Fallback: logado mas sem menu / rota de redirecionamento -->
-@if (!ehLogin && menu.length === 0) {
+<!-- Fallback caso ainda não haja sessão carregada -->
+@if (!ehTelaCheia && !temSessaoAtiva) {
   <router-outlet></router-outlet>
 }

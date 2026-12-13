@@ -22,20 +22,28 @@
 
     <div class="acoes-topo">
       <ng-container *ngIf="pedidoCarregado">
-        <button *ngIf="somenteLeitura && podeAlterarAtual()" type="button" class="btn btn-sm" (click)="irParaEdicao()">
-          Alterar Pedido
+        <button *ngIf="somenteLeitura && podeAlterarAtual()" type="button" class="btn btn-sm" title="Habilitar edição deste pedido" (click)="irParaEdicao()">
+          <app-icone nome="editar" [tamanho]="14" dica="Alterar pedido" /> Alterar Pedido
         </button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="duplicarAtual()">
-          Duplicar
+        <button type="button" class="btn btn-sm btn-secondary" title="Duplicar este pedido" (click)="duplicarAtual()">
+          <app-icone nome="copiar" [tamanho]="14" dica="Duplicar pedido" /> Duplicar
         </button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="abrirHistorico()">
-          Histórico
+        <button type="button" class="btn btn-sm btn-secondary" title="Ver histórico de alterações" (click)="abrirHistorico()">
+          <app-icone nome="relogio" [tamanho]="14" dica="Histórico de alterações" /> Histórico
         </button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarAtual('excel')">Excel</button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarAtual('csv')">CSV</button>
-        <button type="button" class="btn btn-sm btn-secondary" (click)="exportarAtual('pdf')">PDF</button>
+        <button type="button" class="btn btn-sm btn-secondary" title="Exportar pedido em Excel" (click)="exportarAtual('excel')">
+          <app-icone nome="planilha" [tamanho]="14" dica="Exportar Excel" /> Excel
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" title="Exportar pedido em CSV" (click)="exportarAtual('csv')">
+          <app-icone nome="arquivo" [tamanho]="14" dica="Exportar CSV" /> CSV
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" title="Exportar pedido em PDF" (click)="exportarAtual('pdf')">
+          <app-icone nome="download" [tamanho]="14" dica="Exportar PDF" /> PDF
+        </button>
       </ng-container>
-      <a routerLink="/pedidos-venda" class="btn btn-sm btn-secondary">← Voltar</a>
+      <a routerLink="/pedidos-venda" class="btn btn-sm btn-secondary" title="Voltar para a listagem de pedidos">
+        <app-icone nome="seta-esq" [tamanho]="14" dica="Voltar" /> Voltar
+      </a>
     </div>
   </div>
 
@@ -85,10 +93,10 @@
               *ngIf="!somenteLeitura"
               type="button"
               class="btn-gear"
-              title="Gerenciar Filiais"
+              title="Gerenciar filiais"
               (click)="abrirGear('filiais', 'Gerenciar Filiais')"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar filiais" />
             </button>
           </div>
         </div>
@@ -158,10 +166,10 @@
               *ngIf="!somenteLeitura"
               type="button"
               class="btn-gear"
-              title="Gerenciar Tipos de Operação"
+              title="Gerenciar tipos de operação de venda"
               (click)="abrirGear('tipos-operacao-venda', 'Tipos de Operação de Venda')"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar tipos de operação" />
             </button>
           </div>
         </div>
@@ -213,7 +221,9 @@
       </div>
 
       <div *ngIf="limiteCreditoExcedido" class="alerta-item-box">
-        <strong>⚠️ Limite de crédito do cliente insuficiente:</strong>
+        <strong style="display:inline-flex;align-items:center;gap:6px">
+          <app-icone nome="alerta" [tamanho]="15" dica="Limite de crédito insuficiente" /> Limite de crédito do cliente insuficiente:
+        </strong>
         O valor total do pedido (<strong>R$ {{ totalLiquidoPedido | number:'1.2-2' }}</strong>) ultrapassa o limite de crédito cadastrado para
         <strong>{{ clienteNome }}</strong> (<strong>R$ {{ clienteLimiteCredito | number:'1.2-2' }}</strong>). Ajuste o limite no cadastro de Clientes ou reduza o valor do pedido para emitir.
       </div>
@@ -419,7 +429,9 @@
 
           <!-- Alertas não bloqueantes (L.mín, MOQ, Lead Time e Estoque) -->
           <div *ngIf="obterAlertasItem(item).length > 0" class="alerta-item-box">
-            <strong>⚠️ Alerta de atendimento para este item:</strong>
+            <strong style="display:inline-flex;align-items:center;gap:6px">
+              <app-icone nome="alerta" [tamanho]="15" dica="Alerta de atendimento" /> Alerta de atendimento para este item:
+            </strong>
             <ul>
               <li *ngFor="let av of obterAlertasItem(item)">{{ av }}</li>
             </ul>
@@ -482,10 +494,10 @@
               *ngIf="!somenteLeitura"
               type="button"
               class="btn-gear"
-              title="Gerenciar Formas de Pagamento"
+              title="Gerenciar formas de pagamento"
               (click)="abrirGear('formas-pagamento', 'Formas de Pagamento')"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar formas de pagamento" />
             </button>
           </div>
         </div>
@@ -522,10 +534,10 @@
               *ngIf="!somenteLeitura"
               type="button"
               class="btn-gear"
-              title="Gerenciar Vendedores"
+              title="Gerenciar vendedores"
               (click)="abrirGear('vendedores', 'Gerenciar Vendedores')"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar vendedores" />
             </button>
           </div>
         </div>
@@ -562,10 +574,10 @@
               *ngIf="!somenteLeitura"
               type="button"
               class="btn-gear"
-              title="Gerenciar Modalidades de Frete"
+              title="Gerenciar modalidades de frete"
               (click)="abrirGear('modalidades-frete', 'Modalidades de Frete')"
             >
-              ⚙️
+              <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar modalidades de frete" />
             </button>
           </div>
         </div>
@@ -621,10 +633,11 @@
     <div *ngIf="erro && !somenteLeitura" class="alert alert-error">{{ erro }}</div>
 
     <div *ngIf="!somenteLeitura" class="form-actions">
-      <button type="submit" class="btn btn-success" [disabled]="salvando">
+      <button type="submit" class="btn btn-success" [disabled]="salvando" [title]="pedidoId ? 'Salvar alterações do pedido' : 'Emitir pedido de venda'">
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar pedido" />
         {{ salvando ? 'Salvando...' : pedidoId ? 'Salvar Alterações no Pedido' : 'Emitir Pedido de Venda' }}
       </button>
-      <a routerLink="/pedidos-venda" class="btn btn-secondary">Cancelar</a>
+      <a routerLink="/pedidos-venda" class="btn btn-secondary" title="Cancelar e voltar para a lista">Cancelar</a>
     </div>
   </form>
 </div>
@@ -633,8 +646,12 @@
 <div *ngIf="modalGearAberto" class="modal-backdrop" (click)="fecharGear()">
   <div class="modal-box" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h3>⚙️ {{ gearTitulo }}</h3>
-      <button type="button" class="btn-close" (click)="fecharGear()">✕</button>
+      <h3 style="display:inline-flex;align-items:center;gap:8px">
+        <app-icone nome="engrenagem" [tamanho]="17" [dica]="gearTitulo" /> {{ gearTitulo }}
+      </h3>
+      <button type="button" class="btn-close" title="Fechar janela" (click)="fecharGear()">
+        <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+      </button>
     </div>
 
     <div class="modal-body">
@@ -680,8 +697,12 @@
 <div *ngIf="modalHistoricoAberto" class="modal-backdrop" (click)="modalHistoricoAberto = false">
   <div class="modal-box" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h3>Histórico de Alterações — {{ numeroPedido }}</h3>
-      <button type="button" class="btn-close" (click)="modalHistoricoAberto = false">✕</button>
+      <h3 style="display:inline-flex;align-items:center;gap:8px">
+        <app-icone nome="relogio" [tamanho]="17" dica="Histórico de alterações" /> Histórico de Alterações — {{ numeroPedido }}
+      </h3>
+      <button type="button" class="btn-close" title="Fechar janela" (click)="modalHistoricoAberto = false">
+        <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+      </button>
     </div>
     <div class="modal-body">
       <div *ngIf="carregandoHistorico" class="empty">Carregando histórico...</div>

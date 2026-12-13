@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Processo, ProcessoCreate } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
     selector: 'app-processos',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, IconeComponent],
     template: `
     <div class="card">
       <div class="card-header">
@@ -44,8 +45,10 @@ import { Processo, ProcessoCreate } from '../../core/models';
       </div>
     
       <div class="form-actions">
-        <button class="btn" (click)="salvar()">💾 {{ editando ? 'Atualizar' : 'Salvar' }}</button>
-        <button class="btn btn-secondary" (click)="novo()">Limpar</button>
+        <button class="btn" [title]="editando ? 'Atualizar processo' : 'Salvar novo processo'" (click)="salvar()">
+          <app-icone nome="salvar" [tamanho]="16" dica="Salvar processo" /> {{ editando ? 'Atualizar' : 'Salvar' }}
+        </button>
+        <button class="btn btn-secondary" title="Limpar formulário" (click)="novo()">Limpar</button>
       </div>
     
       <p class="dica">

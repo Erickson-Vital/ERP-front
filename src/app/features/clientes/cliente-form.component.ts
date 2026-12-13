@@ -3,25 +3,37 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { mensagemErro } from '../../core/error-util';
 import { ClienteCreate, EnderecoCliente, OpcaoCategoria } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 export type TipoListaOpcoes = 'categoriaCliente' | 'categoriaEndereco' | 'condicaoPagamento' | 'formaPagamento';
+export type AbaCliente = 'geral' | 'endereco' | 'fiscal' | 'pagamentos';
 
 @Component({
   selector: 'app-cliente-form',
-  imports: [CommonModule, FormsModule],
+  standalone: true,
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './cliente-form.component.html',
   styleUrl: './cliente-form.component.css'
 })
 export class ClienteFormComponent implements OnInit {
-  abaAtiva: 'geral' | 'endereco' | 'fiscal' | 'pagamentos' = 'geral';
+  abaAtiva: AbaCliente = 'geral';
   clienteId: string | null = null;
   loading = false;
   salvando = false;
   error = '';
   sucesso = '';
 
+  errosPorAba: Record<AbaCliente, boolean> = {
+    geral: false,
+    endereco: false,
+    fiscal: false,
+    pagamentos: false
+  };
+
   form: ClienteCreate = this.blankForm();
+  formasSelecionadas: string[] = [];
 
   // Lista de múltiplos endereços do cliente e formulário de endereço atual
   enderecos: EnderecoCliente[] = [];
@@ -29,7 +41,7 @@ export class ClienteFormComponent implements OnInit {
   editandoEnderecoIndex: number | null = null;
   erroEndereco = '';
 
-  // Listas de seleção carregadas das tabelas dedicadas do SQL Server
+  // Listas de seleção carregadas das tabelas dedicadas
   categoriasClienteObjs: OpcaoCategoria[] = [];
   categoriasEnderecoObjs: OpcaoCategoria[] = [];
   condicoesPagamentoObjs: OpcaoCategoria[] = [];
@@ -40,7 +52,7 @@ export class ClienteFormComponent implements OnInit {
   condicoesPagamento: string[] = [];
   formasPagamento: string[] = [];
 
-  // Estado do Pop-up (Modal da Engrenagem)
+  // Estado do Modal da Engrenagem
   modalAberto = false;
   modalTipo: TipoListaOpcoes = 'categoriaCliente';
   modalTitulo = '';
@@ -81,7 +93,7 @@ export class ClienteFormComponent implements OnInit {
       celular: '',
       isentoIE: false,
       status: 1,
-      desativado: 0, // 0 = Ativo, 1 = Desativado
+      desativado: 0,
       categoria: '',
       observacoes: '',
       enderecos: [],
@@ -114,46 +126,77 @@ export class ClienteFormComponent implements OnInit {
     };
   }
 
-  get clienteAtivo(): boolean {
-    return (this.form.desativado ?? 0) === 0;
+  limparErroAba(aba: AbaCliente) {
+    this.errosPorAba[aba] = false;
   }
 
-  set clienteAtivo(val: boolean) {
-    this.form.desativado = val ? 0 : 1;
-    this.form.status = val ? 1 : 2;
+  aoAlternarIsentoIE() {
+    if (this.form.isentoIE) {
+      this.form.inscricaoEstadual = '';
+    }
+    this.limparErroAba('fiscal');
   }
 
-  alternarAtivoCliente() {
+  aoMudarStatusDiscreto(novoDesativado: number) {
     this.error = '';
     this.sucesso = '';
-    const novoDesativado = this.clienteAtivo ? 1 : 0;
-    this.form.desativado = novoDesativado;
-    this.form.status = novoDesativado === 1 ? 2 : 1;
+    const anterior = this.form.desativado ?? 0;
+    const valor = Number(novoDesativado) === 1 ? 1 : 0;
+    this.form.desativado = valor;
+    this.form.status = valor === 1 ? 2 : 1;
 
-    // Se já for um cliente existente no banco, salva a mudança de status imediatamente via PATCH
     if (this.clienteId) {
-      this.api.alterarStatusCliente(this.clienteId, novoDesativado).subscribe({
-        next: (c) => {
-          this.form.desativado = c.desativado ?? novoDesativado;
-          this.form.status = c.status ?? (novoDesativado === 1 ? 2 : 1);
-          this.sucesso = novoDesativado === 1
-            ? 'Cliente desativado com sucesso!'
-            : 'Cliente ativado com sucesso!';
+      this.api.alterarStatusCliente(this.clienteId, valor).subscribe({
+        next: c => {
+          this.form.desativado = c.desativado ?? valor;
+          this.form.status = c.status ?? (valor === 1 ? 2 : 1);
+          this.sucesso = valor === 1 ? 'Status alterado para Desativado.' : 'Status alterado para Ativo.';
         },
-        error: () => {
-          // Reverte visualmente se falhar
-          this.form.desativado = novoDesativado === 1 ? 0 : 1;
-          this.form.status = this.form.desativado === 1 ? 2 : 1;
-          this.error = 'Erro ao atualizar o status do cliente no servidor.';
+        error: e => {
+          this.form.desativado = anterior;
+          this.form.status = anterior === 1 ? 2 : 1;
+          this.error = mensagemErro(e, 'Erro ao atualizar o status do cliente.');
         }
       });
     }
   }
 
+  // ---------- Seleção Múltipla de Formas de Pagamento ----------
+  private interpretarFormasSalvas(bruto?: string): string[] {
+    if (!bruto || !bruto.trim()) return [];
+    const partes: string[] = [];
+    for (const pedaco of bruto.split(',')) {
+      const item = pedaco.trim();
+      if (!item) continue;
+      if (item.toLowerCase() === 'pix e boleto') {
+        partes.push('PIX', 'Boleto Bancario');
+      } else {
+        partes.push(item);
+      }
+    }
+    return Array.from(new Set(partes));
+  }
+
+  formaEstaSelecionada(fp: string): boolean {
+    return this.formasSelecionadas.some(x => x.toLowerCase() === fp.toLowerCase());
+  }
+
+  alternarFormaPagamento(fp: string) {
+    const idx = this.formasSelecionadas.findIndex(x => x.toLowerCase() === fp.toLowerCase());
+    if (idx >= 0) {
+      this.formasSelecionadas.splice(idx, 1);
+    } else {
+      this.formasSelecionadas.push(fp);
+    }
+    this.form.formasPagamentoAceitas = this.formasSelecionadas.join(', ');
+    this.limparErroAba('pagamentos');
+  }
+
   carregarCliente(id: string) {
     this.loading = true;
     this.api.getCliente(id).subscribe({
-      next: (c) => {
+      next: c => {
+        const regimeLimpo = c.regimeFiscal === 'Isento / Imune' ? '' : (c.regimeFiscal ?? '');
         this.form = {
           nome: c.nome ?? '',
           cpfCnpj: c.cpfCnpj ?? '',
@@ -164,13 +207,13 @@ export class ClienteFormComponent implements OnInit {
           celular: c.celular ?? '',
           isentoIE: !!c.isentoIE,
           desativado: c.desativado ?? (c.status === 2 ? 1 : 0),
-          status: (c.desativado === 1 || c.status === 2) ? 2 : 1,
+          status: c.desativado === 1 || c.status === 2 ? 2 : 1,
           categoria: c.categoria ?? '',
           observacoes: c.observacoes ?? '',
 
           inscricaoEstadualProdutorRural: c.inscricaoEstadualProdutorRural ?? '',
           informacoesZonaFranca: c.informacoesZonaFranca ?? '',
-          regimeFiscal: c.regimeFiscal ?? '',
+          regimeFiscal: regimeLimpo,
 
           condicaoPagamentoPadrao: c.condicaoPagamentoPadrao ?? '',
           limiteCredito: c.limiteCredito ?? 0,
@@ -178,6 +221,9 @@ export class ClienteFormComponent implements OnInit {
           formasPagamentoAceitas: c.formasPagamentoAceitas ?? '',
           observacoesPagamento: c.observacoesPagamento ?? ''
         };
+
+        this.formasSelecionadas = this.interpretarFormasSalvas(this.form.formasPagamentoAceitas);
+        this.form.formasPagamentoAceitas = this.formasSelecionadas.join(', ');
 
         if (c.enderecos && c.enderecos.length > 0) {
           this.enderecos = c.enderecos.map(e => ({
@@ -195,41 +241,60 @@ export class ClienteFormComponent implements OnInit {
             principal: !!e.principal
           }));
         } else if (c.logradouro || c.cidade) {
-          this.enderecos = [{
-            cep: c.cep ?? '',
-            pais: c.pais || 'Brasil',
-            uf: c.uf ?? '',
-            cidade: c.cidade ?? '',
-            codigoIbge: c.codigoIbge ?? '',
-            logradouro: c.logradouro ?? '',
-            numero: c.numero ?? '',
-            bairro: c.bairro ?? '',
-            complemento: c.complemento ?? '',
-            categoria: c.categoriaEndereco || 'Comercial',
-            principal: c.enderecoPrincipal ?? true
-          }];
+          this.enderecos = [
+            {
+              cep: c.cep ?? '',
+              pais: c.pais || 'Brasil',
+              uf: c.uf ?? '',
+              cidade: c.cidade ?? '',
+              codigoIbge: c.codigoIbge ?? '',
+              logradouro: c.logradouro ?? '',
+              numero: c.numero ?? '',
+              bairro: c.bairro ?? '',
+              complemento: c.complemento ?? '',
+              categoria: c.categoriaEndereco || 'Comercial',
+              principal: c.enderecoPrincipal ?? true
+            }
+          ];
         } else {
           this.enderecos = [];
         }
 
         this.enderecoForm = this.blankEndereco();
 
-        this.garantirValorNaLista(this.categoriasCliente, this.form.categoria, 'erp_opcoes_cat_cliente');
+        this.garantirValorNaLista(this.categoriasCliente, this.form.categoria);
         for (const e of this.enderecos) {
-          this.garantirValorNaLista(this.categoriasEndereco, e.categoria, 'erp_opcoes_cat_endereco');
+          this.garantirValorNaLista(this.categoriasEndereco, e.categoria);
         }
-        this.garantirValorNaLista(this.condicoesPagamento, this.form.condicaoPagamentoPadrao, 'erp_opcoes_cond_pagto');
-        this.garantirValorNaLista(this.formasPagamento, this.form.formasPagamentoAceitas, 'erp_opcoes_forma_pagto');
+        this.garantirValorNaLista(this.condicoesPagamento, this.form.condicaoPagamentoPadrao);
+        for (const fp of this.formasSelecionadas) {
+          this.garantirValorNaLista(this.formasPagamento, fp);
+        }
         this.loading = false;
       },
-      error: () => {
-        this.error = 'Erro ao carregar os dados do cliente.';
+      error: e => {
+        this.error = mensagemErro(e, 'Erro ao carregar os dados do cliente.');
         this.loading = false;
       }
     });
   }
 
-  // ---------- Gestão de Múltiplos Endereços na Aba ENDEREÇO ----------
+  // ---------- Gestão de Múltiplos Endereços ----------
+  possuiRascunhoEnderecoIncompleto(): boolean {
+    const f = this.enderecoForm;
+    const digitouAlgo = !!(
+      f.cep?.trim() ||
+      f.logradouro?.trim() ||
+      f.numero?.trim() ||
+      f.bairro?.trim() ||
+      f.cidade?.trim() ||
+      f.uf?.trim() ||
+      f.complemento?.trim()
+    );
+    if (!digitouAlgo) return false;
+    return !(f.logradouro?.trim() && f.cidade?.trim() && f.uf?.trim());
+  }
+
   salvarEnderecoNaLista() {
     this.erroEndereco = '';
     const log = (this.enderecoForm.logradouro || '').trim();
@@ -237,10 +302,12 @@ export class ClienteFormComponent implements OnInit {
     const uf = (this.enderecoForm.uf || '').trim();
 
     if (!log || !cid || !uf) {
-      this.erroEndereco = 'Informe ao menos Rua / Logradouro, Cidade e Estado (UF) para adicionar o endereço.';
+      this.erroEndereco = 'Informe Rua / Logradouro, Cidade e Estado (UF) para adicionar o endereço.';
+      this.errosPorAba.endereco = true;
       return;
     }
 
+    this.errosPorAba.endereco = false;
     const item: EnderecoCliente = {
       ...this.enderecoForm,
       logradouro: log,
@@ -251,9 +318,8 @@ export class ClienteFormComponent implements OnInit {
       principal: !!this.enderecoForm.principal
     };
 
-    // Se marcou como principal, desmarca os outros
     if (item.principal) {
-      this.enderecos.forEach(e => e.principal = false);
+      this.enderecos.forEach(e => (e.principal = false));
     } else if (this.enderecos.length === 0) {
       item.principal = true;
     }
@@ -276,6 +342,7 @@ export class ClienteFormComponent implements OnInit {
 
   cancelarEdicaoEndereco() {
     this.erroEndereco = '';
+    this.errosPorAba.endereco = false;
     this.editandoEnderecoIndex = null;
     this.enderecoForm = this.blankEndereco();
   }
@@ -295,38 +362,42 @@ export class ClienteFormComponent implements OnInit {
 
   formatarResumoEndereco(e: EnderecoCliente): string {
     const log = [e.logradouro, e.numero].filter(Boolean).join(', ');
-    const cidUf = [e.cidade, e.uf].filter(Boolean).join('-');
-    return [log, cidUf].filter(Boolean).join(', ');
+    const cidUf = [e.cidade, e.uf].filter(Boolean).join('/');
+    return [log, cidUf].filter(Boolean).join(' — ');
   }
 
   private rotaPorTipo(tipo: TipoListaOpcoes): string {
     switch (tipo) {
-      case 'categoriaCliente': return 'clientes';
-      case 'categoriaEndereco': return 'enderecos';
-      case 'condicaoPagamento': return 'condicoes-pagamento';
-      case 'formaPagamento': return 'formas-pagamento';
+      case 'categoriaCliente':
+        return 'clientes';
+      case 'categoriaEndereco':
+        return 'enderecos';
+      case 'condicaoPagamento':
+        return 'condicoes-pagamento';
+      case 'formaPagamento':
+        return 'formas-pagamento';
     }
   }
 
-  private garantirValorNaLista(lista: string[], valor: string | undefined, _chaveStorage: string) {
-    if (valor && !lista.includes(valor)) {
+  private garantirValorNaLista(lista: string[], valor: string | undefined) {
+    if (valor && valor.toLowerCase() !== 'pix e boleto' && !lista.includes(valor)) {
       lista.push(valor);
     }
   }
 
   carregarListasOpcoes() {
     this.api.getOpcoesCategoria('clientes').subscribe({
-      next: (d) => {
+      next: d => {
         this.categoriasClienteObjs = d;
         this.categoriasCliente = d.map(x => x.nome);
       },
       error: () => {
-        this.categoriasCliente = ['Varejo', 'Atacado', 'Corporativo', 'Enterprise', 'Varejo/Provedor', 'Distribuidor', 'Governo'];
+        this.categoriasCliente = ['Varejo', 'Atacado', 'Corporativo', 'Enterprise', 'Distribuidor', 'Governo'];
       }
     });
 
     this.api.getOpcoesCategoria('enderecos').subscribe({
-      next: (d) => {
+      next: d => {
         this.categoriasEnderecoObjs = d;
         this.categoriasEndereco = d.map(x => x.nome);
       },
@@ -336,7 +407,7 @@ export class ClienteFormComponent implements OnInit {
     });
 
     this.api.getOpcoesCategoria('condicoes-pagamento').subscribe({
-      next: (d) => {
+      next: d => {
         this.condicoesPagamentoObjs = d;
         this.condicoesPagamento = d.map(x => x.nome);
       },
@@ -346,17 +417,17 @@ export class ClienteFormComponent implements OnInit {
     });
 
     this.api.getOpcoesCategoria('formas-pagamento').subscribe({
-      next: (d) => {
-        this.formasPagamentoObjs = d;
-        this.formasPagamento = d.map(x => x.nome);
+      next: d => {
+        this.formasPagamentoObjs = (d || []).filter(x => x.nome.toLowerCase() !== 'pix e boleto');
+        this.formasPagamento = this.formasPagamentoObjs.map(x => x.nome);
       },
       error: () => {
-        this.formasPagamento = ['PIX', 'Boleto Bancario', 'Transferencia / TED', 'Cartao de Credito', 'Cartao de Debito', 'Dinheiro', 'PIX e Boleto'];
+        this.formasPagamento = ['PIX', 'Boleto Bancario', 'Transferencia / TED', 'Cartao de Credito', 'Cartao de Debito', 'Dinheiro'];
       }
     });
   }
 
-  // ---------- Pop-up da Engrenagem (Salvo no Banco de Dados) ----------
+  // ---------- Modal da Engrenagem ----------
   abrirModalOpcoes(tipo: TipoListaOpcoes) {
     this.modalTipo = tipo;
     this.novoItemTexto = '';
@@ -364,23 +435,19 @@ export class ClienteFormComponent implements OnInit {
     this.editandoTexto = '';
 
     if (tipo === 'categoriaCliente') {
-      this.modalTitulo = 'Categorias de Cliente (Tabela CategoriaClientes)';
+      this.modalTitulo = 'Categorias de Cliente';
       this.modalObjs = [...this.categoriasClienteObjs];
-      this.modalItens = this.modalObjs.map(x => x.nome);
     } else if (tipo === 'categoriaEndereco') {
-      this.modalTitulo = 'Categorias de Endereço (Tabela CategoriaEnderecos)';
+      this.modalTitulo = 'Categorias de Endereço';
       this.modalObjs = [...this.categoriasEnderecoObjs];
-      this.modalItens = this.modalObjs.map(x => x.nome);
     } else if (tipo === 'condicaoPagamento') {
-      this.modalTitulo = 'Condições de Pagamento (Tabela OpcoesCondicaoPagamento)';
+      this.modalTitulo = 'Condições de Pagamento';
       this.modalObjs = [...this.condicoesPagamentoObjs];
-      this.modalItens = this.modalObjs.map(x => x.nome);
-    } else if (tipo === 'formaPagamento') {
-      this.modalTitulo = 'Formas de Pagamento Aceitas (Tabela OpcoesFormaPagamento)';
+    } else {
+      this.modalTitulo = 'Formas de Pagamento Aceitas';
       this.modalObjs = [...this.formasPagamentoObjs];
-      this.modalItens = this.modalObjs.map(x => x.nome);
     }
-
+    this.modalItens = this.modalObjs.map(x => x.nome);
     this.modalAberto = true;
   }
 
@@ -399,7 +466,7 @@ export class ClienteFormComponent implements OnInit {
 
     const rota = this.rotaPorTipo(this.modalTipo);
     this.api.addOpcaoCategoria(rota, val).subscribe({
-      next: (criado) => {
+      next: criado => {
         this.modalObjs.push(criado);
         this.modalItens = this.modalObjs.map(x => x.nome);
         this.sincronizarModalComLista(criado.nome);
@@ -422,7 +489,7 @@ export class ClienteFormComponent implements OnInit {
 
     if (obj?.id) {
       this.api.updateOpcaoCategoria(rota, obj.id, novoVal).subscribe({
-        next: (atualizado) => {
+        next: atualizado => {
           this.modalObjs[idx] = atualizado;
           this.modalItens[idx] = atualizado.nome;
           this.editandoIndex = null;
@@ -460,11 +527,16 @@ export class ClienteFormComponent implements OnInit {
       this.form.categoria = novo;
     } else if (this.modalTipo === 'categoriaEndereco') {
       if (this.enderecoForm.categoria === antigo) this.enderecoForm.categoria = novo;
-      this.enderecos.forEach(e => { if (e.categoria === antigo) e.categoria = novo; });
+      this.enderecos.forEach(e => {
+        if (e.categoria === antigo) e.categoria = novo;
+      });
     } else if (this.modalTipo === 'condicaoPagamento' && this.form.condicaoPagamentoPadrao === antigo) {
       this.form.condicaoPagamentoPadrao = novo;
-    } else if (this.modalTipo === 'formaPagamento' && this.form.formasPagamentoAceitas === antigo) {
-      this.form.formasPagamentoAceitas = novo;
+    } else if (this.modalTipo === 'formaPagamento') {
+      this.formasSelecionadas = this.formasSelecionadas
+        .map(x => (x === antigo ? novo : x))
+        .filter(Boolean);
+      this.form.formasPagamentoAceitas = this.formasSelecionadas.join(', ');
     }
   }
 
@@ -481,14 +553,16 @@ export class ClienteFormComponent implements OnInit {
       this.condicoesPagamentoObjs = [...this.modalObjs];
       this.condicoesPagamento = [...this.modalItens];
       if (selecionarNovo) this.form.condicaoPagamentoPadrao = selecionarNovo;
-    } else if (this.modalTipo === 'formaPagamento') {
+    } else {
       this.formasPagamentoObjs = [...this.modalObjs];
       this.formasPagamento = [...this.modalItens];
-      if (selecionarNovo) this.form.formasPagamentoAceitas = selecionarNovo;
+      if (selecionarNovo && !this.formaEstaSelecionada(selecionarNovo)) {
+        this.formasSelecionadas.push(selecionarNovo);
+        this.form.formasPagamentoAceitas = this.formasSelecionadas.join(', ');
+      }
     }
   }
 
-  // ---------- Consulta rápida de CEP (ViaCEP) ----------
   buscarCep() {
     const cepLimpo = (this.enderecoForm.cep || '').replace(/\D/g, '');
     if (cepLimpo.length !== 8) return;
@@ -506,7 +580,6 @@ export class ClienteFormComponent implements OnInit {
       .catch(() => {});
   }
 
-  // ---------- Salvar / Voltar ----------
   voltar() {
     this.router.navigate(['/clientes']);
   }
@@ -514,43 +587,73 @@ export class ClienteFormComponent implements OnInit {
   salvar() {
     this.error = '';
     this.sucesso = '';
+    this.erroEndereco = '';
+    this.errosPorAba = { geral: false, endereco: false, fiscal: false, pagamentos: false };
 
-    if (!this.form.nome?.trim() || !this.form.cpfCnpj?.trim()) {
-      this.error = 'Preencha os campos obrigatórios: Nome / Razão Social e CPF / CNPJ (na aba GERAL).';
-      this.abaAtiva = 'geral';
+    const detalhesErro: string[] = [];
+    let primeiraAbaComErro: AbaCliente | null = null;
+    const marcarErro = (aba: AbaCliente, msg: string) => {
+      this.errosPorAba[aba] = true;
+      if (!primeiraAbaComErro) primeiraAbaComErro = aba;
+      detalhesErro.push(msg);
+    };
+
+    // Validação Aba Geral
+    if (!this.form.nome?.trim()) {
+      marcarErro('geral', 'Geral: informe o Nome / Razão Social.');
+    }
+    if (!this.form.cpfCnpj?.trim()) {
+      marcarErro('geral', 'Geral: informe o CPF / CNPJ.');
+    }
+    const email = (this.form.emailPrincipal || '').trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      marcarErro('geral', 'Geral: o E-mail informado é inválido.');
+    }
+
+    // Validação Aba Endereços
+    if (this.enderecoForm.logradouro?.trim() && this.enderecoForm.cidade?.trim() && this.enderecoForm.uf?.trim()) {
+      this.salvarEnderecoNaLista();
+    } else if (this.possuiRascunhoEnderecoIncompleto()) {
+      this.erroEndereco = 'Complete Rua / Logradouro, Cidade e UF ou limpe os campos do endereço em edição antes de salvar.';
+      marcarErro('endereco', 'Endereços: há um endereço preenchido parcialmente.');
+    }
+
+    // Validação Aba Fiscal
+    if (!this.form.isentoIE && this.form.inscricaoEstadual?.trim() && this.form.inscricaoEstadual.trim().length < 4) {
+      marcarErro('fiscal', 'Fiscal: a Inscrição Estadual informada é muito curta (ou marque Isento de IE).');
+    }
+
+    // Validação Aba Pagamentos
+    if (Number(this.form.limiteCredito) < 0) {
+      marcarErro('pagamentos', 'Pagamentos: o Limite de Crédito não pode ser negativo.');
+    }
+    if (Number(this.form.prazoMaximoDias ?? 0) < 0) {
+      marcarErro('pagamentos', 'Pagamentos: o Prazo Máximo não pode ser negativo.');
+    }
+
+    if (primeiraAbaComErro) {
+      this.abaAtiva = primeiraAbaComErro;
+      this.error = detalhesErro.join(' | ');
       return;
     }
 
-    // Se o usuário digitou um endereço nos campos da aba Endereço mas não clicou em "Adicionar Endereço", inclui automaticamente
-    if (this.enderecoForm.logradouro?.trim() && this.enderecoForm.cidade?.trim() && this.enderecoForm.uf?.trim()) {
-      this.salvarEnderecoNaLista();
-    }
-
+    this.form.formasPagamentoAceitas = this.formasSelecionadas.join(', ');
     this.form.enderecos = [...this.enderecos];
 
     this.salvando = true;
+    const aoSucesso = () => {
+      this.salvando = false;
+      this.router.navigate(['/clientes']);
+    };
+    const aoErro = (err: unknown) => {
+      this.salvando = false;
+      this.error = mensagemErro(err, 'Erro ao salvar o cliente.');
+    };
+
     if (this.clienteId) {
-      this.api.updateCliente(this.clienteId, this.form).subscribe({
-        next: () => {
-          this.salvando = false;
-          this.router.navigate(['/clientes']);
-        },
-        error: (err) => {
-          this.salvando = false;
-          this.error = err?.error?.detail || err?.error || 'Erro ao atualizar o cliente.';
-        }
-      });
+      this.api.updateCliente(this.clienteId, this.form).subscribe({ next: aoSucesso, error: aoErro });
     } else {
-      this.api.createCliente(this.form).subscribe({
-        next: () => {
-          this.salvando = false;
-          this.router.navigate(['/clientes']);
-        },
-        error: (err) => {
-          this.salvando = false;
-          this.error = err?.error?.detail || err?.error || 'Erro ao cadastrar o cliente.';
-        }
-      });
+      this.api.createCliente(this.form).subscribe({ next: aoSucesso, error: aoErro });
     }
   }
 }

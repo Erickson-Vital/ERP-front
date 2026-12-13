@@ -2,9 +2,30 @@
   <div class="card-header">
     <div>
       <h2>{{ clienteId ? 'Editar Cliente' : 'Novo Cliente' }}</h2>
-      <p class="subtitulo">Preencha os dados do cliente navegando pelas abas abaixo.</p>
+      <p class="subtitulo">Preencha os dados cadastrais, fiscais e financeiros nas abas abaixo.</p>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="voltar()">← Voltar para a Lista</button>
+
+    <div class="header-acoes-cliente">
+      @if (clienteId) {
+        <div class="status-discreto" title="Alterar situação cadastral do cliente">
+          <span class="status-dot" [class.inativo]="form.desativado === 1"></span>
+          <label for="selStatusCliente">Status:</label>
+          <select
+            id="selStatusCliente"
+            [ngModel]="form.desativado ?? 0"
+            (ngModelChange)="aoMudarStatusDiscreto($event)"
+          >
+            <option [ngValue]="0">Ativo</option>
+            <option [ngValue]="1">Desativado</option>
+          </select>
+        </div>
+      }
+
+      <button type="button" class="btn btn-secondary" title="Voltar para a listagem de clientes" (click)="voltar()">
+        <app-icone nome="seta-esq" [tamanho]="16" dica="Voltar para a lista" />
+        <span>Voltar para a Lista</span>
+      </button>
+    </div>
   </div>
 
   @if (error) {
@@ -17,66 +38,102 @@
   @if (loading) {
     <div class="empty">Carregando dados do cliente...</div>
   } @else {
-    <!-- BARRA DE ABAS -->
+    <!-- BARRA DE ABAS (SEM NUMERAÇÃO E COM INDICADOR DE ERRO POR ABA) -->
     <div class="tabs-bar">
-      <button type="button" class="tab-btn" [class.active]="abaAtiva === 'geral'" (click)="abaAtiva = 'geral'">
-        1. GERAL
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="abaAtiva === 'geral'"
+        [class.tab-erro]="errosPorAba.geral"
+        title="Dados principais e contato do cliente"
+        (click)="abaAtiva = 'geral'"
+      >
+        <span>Geral</span>
+        @if (errosPorAba.geral) {
+          <app-icone nome="alerta" [tamanho]="15" dica="Há campos com erro na aba Geral" />
+        }
       </button>
-      <button type="button" class="tab-btn" [class.active]="abaAtiva === 'endereco'" (click)="abaAtiva = 'endereco'">
-        2. ENDEREÇO ({{ enderecos.length }})
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="abaAtiva === 'endereco'"
+        [class.tab-erro]="errosPorAba.endereco"
+        title="Endereços comerciais, cobrança e entrega"
+        (click)="abaAtiva = 'endereco'"
+      >
+        <span>Endereços ({{ enderecos.length }})</span>
+        @if (errosPorAba.endereco) {
+          <app-icone nome="alerta" [tamanho]="15" dica="Há campos incompletos na aba Endereços" />
+        }
       </button>
-      <button type="button" class="tab-btn" [class.active]="abaAtiva === 'fiscal'" (click)="abaAtiva = 'fiscal'">
-        3. FISCAL
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="abaAtiva === 'fiscal'"
+        [class.tab-erro]="errosPorAba.fiscal"
+        title="Inscrição Estadual, regime tributário e SUFRAMA"
+        (click)="abaAtiva = 'fiscal'"
+      >
+        <span>Fiscal</span>
+        @if (errosPorAba.fiscal) {
+          <app-icone nome="alerta" [tamanho]="15" dica="Há campos com erro na aba Fiscal" />
+        }
       </button>
-      <button type="button" class="tab-btn" [class.active]="abaAtiva === 'pagamentos'" (click)="abaAtiva = 'pagamentos'">
-        4. PAGAMENTOS
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="abaAtiva === 'pagamentos'"
+        [class.tab-erro]="errosPorAba.pagamentos"
+        title="Condições comerciais, limite de crédito e formas de pagamento"
+        (click)="abaAtiva = 'pagamentos'"
+      >
+        <span>Pagamentos</span>
+        @if (errosPorAba.pagamentos) {
+          <app-icone nome="alerta" [tamanho]="15" dica="Há campos com erro na aba Pagamentos" />
+        }
       </button>
     </div>
 
     <!-- ========================================== -->
-    <!-- 1º ABA: GERAL                              -->
+    <!-- ABA: GERAL                                 -->
     <!-- ========================================== -->
     @if (abaAtiva === 'geral') {
       <div class="tab-content">
-        <!-- Barra de Status Ativo / Inativo -->
-        <div class="status-banner" [class.inativo]="!clienteAtivo">
-          <div class="status-info">
-            <span class="badge" [ngClass]="clienteAtivo ? 'badge-green' : 'badge-red'">
-              {{ clienteAtivo ? 'CLIENTE ATIVO' : 'CLIENTE INATIVO' }}
-            </span>
-            <span class="status-desc">
-              {{ clienteAtivo ? 'Este cliente está ativo para vendas e operações.' : 'Este cliente está desativado no sistema.' }}
-            </span>
-          </div>
-          <button
-            type="button"
-            class="btn btn-sm"
-            [ngClass]="clienteAtivo ? 'btn-danger' : 'btn-success'"
-            (click)="alternarAtivoCliente()"
-          >
-            {{ clienteAtivo ? '🚫 Desativar Cliente' : '✅ Ativar Cliente' }}
-          </button>
-        </div>
-
         <div class="form-grid">
           <div class="form-group span-2">
             <label>Nome / Razão Social *</label>
-            <input [(ngModel)]="form.nome" placeholder="Razão social ou nome completo do cliente" />
+            <input
+              [(ngModel)]="form.nome"
+              (ngModelChange)="limparErroAba('geral')"
+              placeholder="Razão social ou nome completo do cliente"
+            />
           </div>
 
           <div class="form-group">
             <label>CPF / CNPJ *</label>
-            <input [(ngModel)]="form.cpfCnpj" placeholder="000.000.000-00 ou 00.000.000/0000-00" />
+            <input
+              [(ngModel)]="form.cpfCnpj"
+              (ngModelChange)="limparErroAba('geral')"
+              placeholder="000.000.000-00 ou 00.000.000/0000-00"
+            />
           </div>
 
           <div class="form-group">
-            <label>Inscrição Estadual</label>
-            <input [(ngModel)]="form.inscricaoEstadual" [disabled]="form.isentoIE" placeholder="Inscrição Estadual" />
+            <label>Código do Cliente (Opcional)</label>
+            <input [(ngModel)]="form.codigoCliente" placeholder="Gerado automaticamente se vazio" />
           </div>
 
           <div class="form-group">
             <label>E-mail</label>
-            <input [(ngModel)]="form.emailPrincipal" type="email" placeholder="contato@empresa.com.br" />
+            <input
+              [(ngModel)]="form.emailPrincipal"
+              (ngModelChange)="limparErroAba('geral')"
+              type="email"
+              placeholder="contato@empresa.com.br"
+            />
           </div>
 
           <div class="form-group">
@@ -98,20 +155,15 @@
                   <option [value]="cat">{{ cat }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Categorias de Cliente" (click)="abrirModalOpcoes('categoriaCliente')">
-                ⚙️
+              <button
+                type="button"
+                class="btn-gear"
+                title="Gerenciar Categorias de Cliente"
+                (click)="abrirModalOpcoes('categoriaCliente')"
+              >
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar Categorias de Cliente" />
               </button>
             </div>
-          </div>
-
-          <div class="form-group">
-            <label>Código do Cliente (Opcional)</label>
-            <input [(ngModel)]="form.codigoCliente" placeholder="Gerado automaticamente se vazio (ex.: CLI-0001)" />
-          </div>
-
-          <div class="form-group checkbox">
-            <input id="isentoIE" type="checkbox" [(ngModel)]="form.isentoIE" />
-            <label for="isentoIE">Isento de Inscrição Estadual</label>
           </div>
 
           <div class="form-group span-full">
@@ -123,13 +175,18 @@
     }
 
     <!-- ========================================== -->
-    <!-- 2º ABA: ENDEREÇO (CADASTRO + LISTA ABAIXO) -->
+    <!-- ABA: ENDEREÇOS                             -->
     <!-- ========================================== -->
     @if (abaAtiva === 'endereco') {
       <div class="tab-content">
         <div class="endereco-form-box">
           <h3 class="sec-title">
-            {{ editandoEnderecoIndex !== null ? '✏️ Editando Endereço' : '➕ Adicionar Endereço' }}
+            <app-icone
+              [nome]="editandoEnderecoIndex !== null ? 'editar' : 'mais'"
+              [tamanho]="16"
+              [dica]="editandoEnderecoIndex !== null ? 'Editar endereço' : 'Adicionar endereço'"
+            />
+            <span>{{ editandoEnderecoIndex !== null ? 'Editando Endereço' : 'Adicionar Endereço' }}</span>
           </h3>
 
           @if (erroEndereco) {
@@ -139,7 +196,12 @@
           <div class="form-grid">
             <div class="form-group">
               <label>CEP</label>
-              <input [(ngModel)]="enderecoForm.cep" (blur)="buscarCep()" placeholder="00000-000" />
+              <input
+                [(ngModel)]="enderecoForm.cep"
+                (ngModelChange)="limparErroAba('endereco')"
+                (blur)="buscarCep()"
+                placeholder="00000-000"
+              />
             </div>
 
             <div class="form-group">
@@ -149,7 +211,7 @@
 
             <div class="form-group">
               <label>Estado (UF) *</label>
-              <select [(ngModel)]="enderecoForm.uf">
+              <select [(ngModel)]="enderecoForm.uf" (ngModelChange)="limparErroAba('endereco')">
                 <option value="">Selecione...</option>
                 @for (uf of ufs; track uf) {
                   <option [value]="uf">{{ uf }}</option>
@@ -159,7 +221,11 @@
 
             <div class="form-group">
               <label>Cidade *</label>
-              <input [(ngModel)]="enderecoForm.cidade" placeholder="Nome da cidade" />
+              <input
+                [(ngModel)]="enderecoForm.cidade"
+                (ngModelChange)="limparErroAba('endereco')"
+                placeholder="Nome da cidade"
+              />
             </div>
 
             <div class="form-group">
@@ -169,7 +235,11 @@
 
             <div class="form-group span-2">
               <label>Rua / Logradouro *</label>
-              <input [(ngModel)]="enderecoForm.logradouro" placeholder="Av. / Rua / Rodovia..." />
+              <input
+                [(ngModel)]="enderecoForm.logradouro"
+                (ngModelChange)="limparErroAba('endereco')"
+                placeholder="Av. / Rua / Rodovia..."
+              />
             </div>
 
             <div class="form-group">
@@ -196,8 +266,13 @@
                     <option [value]="catEnd">{{ catEnd }}</option>
                   }
                 </select>
-                <button type="button" class="btn-gear" title="Gerenciar Categorias de Endereço" (click)="abrirModalOpcoes('categoriaEndereco')">
-                  ⚙️
+                <button
+                  type="button"
+                  class="btn-gear"
+                  title="Gerenciar Categorias de Endereço"
+                  (click)="abrirModalOpcoes('categoriaEndereco')"
+                >
+                  <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar Categorias de Endereço" />
                 </button>
               </div>
             </div>
@@ -212,28 +287,40 @@
           </div>
 
           <div class="endereco-actions">
-            <button type="button" class="btn btn-sm btn-success" (click)="salvarEnderecoNaLista()">
-              {{ editandoEnderecoIndex !== null ? '✔ Atualizar Endereço na Lista' : '+ Adicionar Endereço à Lista' }}
+            <button
+              type="button"
+              class="btn btn-sm btn-success"
+              [title]="editandoEnderecoIndex !== null ? 'Confirmar alterações deste endereço' : 'Incluir endereço na lista do cliente'"
+              (click)="salvarEnderecoNaLista()"
+            >
+              <app-icone [nome]="editandoEnderecoIndex !== null ? 'check' : 'mais'" [tamanho]="15" />
+              <span>{{ editandoEnderecoIndex !== null ? 'Atualizar Endereço na Lista' : 'Adicionar Endereço à Lista' }}</span>
             </button>
             @if (editandoEnderecoIndex !== null) {
-              <button type="button" class="btn btn-sm btn-secondary" (click)="cancelarEdicaoEndereco()">
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                title="Descartar edição do endereço"
+                (click)="cancelarEdicaoEndereco()"
+              >
                 Cancelar Edição
               </button>
             }
           </div>
         </div>
 
-        <!-- LISTA DE ENDEREÇOS CADASTRADOS -->
         <div class="enderecos-lista-box">
           <h3 class="sec-title">Endereços Cadastrados ({{ enderecos.length }})</h3>
 
           @if (enderecos.length === 0) {
-            <div class="empty-enderecos">Nenhum endereço adicionado ainda. Preencha os campos acima e clique em "+ Adicionar Endereço à Lista".</div>
+            <div class="empty-enderecos">
+              Nenhum endereço adicionado ainda. Preencha os campos acima e clique em "Adicionar Endereço à Lista".
+            </div>
           } @else {
             <table class="table">
               <thead>
                 <tr>
-                  <th>Logradouro, Cidade-UF</th>
+                  <th>Logradouro e Cidade/UF</th>
                   <th>Categoria</th>
                   <th>Ações</th>
                 </tr>
@@ -254,8 +341,24 @@
                       <span class="badge badge-gray">{{ end.categoria || 'Comercial' }}</span>
                     </td>
                     <td class="actions">
-                      <button type="button" class="btn btn-sm btn-secondary" (click)="editarEnderecoDaLista(i)">Editar</button>
-                      <button type="button" class="btn btn-sm btn-danger" (click)="excluirEnderecoDaLista(i)">Excluir</button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        title="Editar este endereço"
+                        (click)="editarEnderecoDaLista(i)"
+                      >
+                        <app-icone nome="editar" [tamanho]="14" dica="Editar este endereço" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-danger"
+                        title="Remover este endereço da lista"
+                        (click)="excluirEnderecoDaLista(i)"
+                      >
+                        <app-icone nome="lixeira" [tamanho]="14" dica="Remover endereço" />
+                        <span>Remover</span>
+                      </button>
                     </td>
                   </tr>
                 }
@@ -267,46 +370,73 @@
     }
 
     <!-- ========================================== -->
-    <!-- 3º ABA: FISCAL                             -->
+    <!-- ABA: FISCAL (TUDO QUE É FISCAL REUNIDO)    -->
     <!-- ========================================== -->
     @if (abaAtiva === 'fiscal') {
       <div class="tab-content">
         <div class="form-grid">
           <div class="form-group">
-            <label>Inscrição Estadual do Produtor Rural (quando aplicável)</label>
-            <input [(ngModel)]="form.inscricaoEstadualProdutorRural" placeholder="Informe a IE de Produtor Rural, se houver" />
-          </div>
-
-          <div class="form-group">
-            <label>Regime ou Enquadramento Fiscal</label>
-            <select [(ngModel)]="form.regimeFiscal">
-              <option value="">Selecione o regime fiscal...</option>
+            <label>Regime Tributário</label>
+            <select [(ngModel)]="form.regimeFiscal" (ngModelChange)="limparErroAba('fiscal')">
+              <option value="">Selecione o regime tributário...</option>
               <option value="Simples Nacional">Simples Nacional</option>
               <option value="Lucro Presumido">Lucro Presumido</option>
               <option value="Lucro Real">Lucro Real</option>
-              <option value="MEI - Microempreendedor Individual">MEI - Microempreendedor Individual</option>
-              <option value="Isento / Imune">Isento / Imune</option>
+              <option value="MEI - Microempreendedor Individual">MEI — Microempreendedor Individual</option>
               <option value="Pessoa Fisica / Produtor Rural">Pessoa Física / Produtor Rural</option>
             </select>
           </div>
 
-          <div class="form-group span-full">
-            <label>Informações Fiscais Específicas para Operações com a Zona Franca de Manaus e Áreas Incentivadas</label>
-            <textarea rows="3" [(ngModel)]="form.informacoesZonaFranca"
-              placeholder="Inscrição SUFRAMA, código de área de livre comércio, benefícios fiscais ou incentivos aplicáveis..."></textarea>
+          <div class="form-group">
+            <label>Inscrição Estadual</label>
+            <input
+              [(ngModel)]="form.inscricaoEstadual"
+              [disabled]="form.isentoIE"
+              (ngModelChange)="limparErroAba('fiscal')"
+              [placeholder]="form.isentoIE ? 'Cliente isento de IE' : 'Informe a Inscrição Estadual'"
+            />
+            <label class="check-inline" for="isentoIE">
+              <input
+                id="isentoIE"
+                type="checkbox"
+                [(ngModel)]="form.isentoIE"
+                (ngModelChange)="aoAlternarIsentoIE()"
+              />
+              <span>Isento de Inscrição Estadual</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>Inscrição Estadual de Produtor Rural</label>
+            <input
+              [(ngModel)]="form.inscricaoEstadualProdutorRural"
+              placeholder="Opcional — apenas quando aplicável"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Inscrição SUFRAMA</label>
+            <input
+              [(ngModel)]="form.informacoesZonaFranca"
+              maxlength="80"
+              placeholder="Ex.: 20.0123.456-7"
+            />
+            <small class="campo-ajuda">
+              Preencha apenas para clientes com incentivo fiscal na Zona Franca de Manaus ou Áreas de Livre Comércio.
+            </small>
           </div>
         </div>
       </div>
     }
 
     <!-- ========================================== -->
-    <!-- 4º ABA: PAGAMENTOS                         -->
+    <!-- ABA: PAGAMENTOS                            -->
     <!-- ========================================== -->
     @if (abaAtiva === 'pagamentos') {
       <div class="tab-content">
         <div class="form-grid">
           <div class="form-group">
-            <label>Condição de Pagamento</label>
+            <label>Condição de Pagamento Padrão</label>
             <div class="select-with-gear">
               <select [(ngModel)]="form.condicaoPagamentoPadrao">
                 <option value="">Selecione a condição...</option>
@@ -314,41 +444,78 @@
                   <option [value]="cond">{{ cond }}</option>
                 }
               </select>
-              <button type="button" class="btn-gear" title="Gerenciar Condições de Pagamento" (click)="abrirModalOpcoes('condicaoPagamento')">
-                ⚙️
+              <button
+                type="button"
+                class="btn-gear"
+                title="Gerenciar Condições de Pagamento"
+                (click)="abrirModalOpcoes('condicaoPagamento')"
+              >
+                <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar Condições de Pagamento" />
               </button>
             </div>
           </div>
 
           <div class="form-group">
             <label>Limite de Crédito (R$)</label>
-            <input [(ngModel)]="form.limiteCredito" type="number" step="0.01" min="0" placeholder="0,00" />
+            <input
+              [(ngModel)]="form.limiteCredito"
+              (ngModelChange)="limparErroAba('pagamentos')"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="0,00"
+            />
+            <small class="campo-ajuda">Informe 0,00 caso o cliente não possua limite bloqueante.</small>
           </div>
 
           <div class="form-group">
             <label>Prazo Máximo (dias)</label>
-            <input [(ngModel)]="form.prazoMaximoDias" type="number" min="0" placeholder="Ex.: 30" />
+            <input
+              [(ngModel)]="form.prazoMaximoDias"
+              (ngModelChange)="limparErroAba('pagamentos')"
+              type="number"
+              min="0"
+              placeholder="Ex.: 30"
+            />
           </div>
 
-          <div class="form-group">
-            <label>Formas de Pagamento Aceitas</label>
-            <div class="select-with-gear">
-              <select [(ngModel)]="form.formasPagamentoAceitas">
-                <option value="">Selecione a forma de pagamento...</option>
-                @for (fp of formasPagamento; track fp) {
-                  <option [value]="fp">{{ fp }}</option>
-                }
-              </select>
-              <button type="button" class="btn-gear" title="Gerenciar Formas de Pagamento" (click)="abrirModalOpcoes('formaPagamento')">
-                ⚙️
+          <div class="form-group span-full">
+            <div class="label-com-acao">
+              <label>Formas de Pagamento Aceitas (selecione uma ou mais)</label>
+              <button
+                type="button"
+                class="btn-gear btn-gear-texto"
+                title="Adicionar, editar ou remover formas de pagamento disponíveis"
+                (click)="abrirModalOpcoes('formaPagamento')"
+              >
+                <app-icone nome="engrenagem" [tamanho]="15" dica="Gerenciar Formas de Pagamento" />
+                <span>Gerenciar opções</span>
               </button>
+            </div>
+
+            <div class="formas-chips-grid">
+              @for (fp of formasPagamento; track fp) {
+                <button
+                  type="button"
+                  class="forma-chip"
+                  [class.selecionada]="formaEstaSelecionada(fp)"
+                  [title]="formaEstaSelecionada(fp) ? 'Clique para desmarcar ' + fp : 'Clique para permitir ' + fp"
+                  (click)="alternarFormaPagamento(fp)"
+                >
+                  <app-icone [nome]="formaEstaSelecionada(fp) ? 'check' : 'mais'" [tamanho]="14" />
+                  <span>{{ fp }}</span>
+                </button>
+              }
             </div>
           </div>
 
           <div class="form-group span-full">
-            <label>Observações (Opcional)</label>
-            <textarea rows="3" [(ngModel)]="form.observacoesPagamento"
-              placeholder="Restrições financeiras, instruções de faturamento ou observações de cobrança..."></textarea>
+            <label>Observações Financeiras (Opcional)</label>
+            <textarea
+              rows="3"
+              [(ngModel)]="form.observacoesPagamento"
+              placeholder="Restrições financeiras, instruções de faturamento ou observações de cobrança..."
+            ></textarea>
           </div>
         </div>
       </div>
@@ -356,25 +523,41 @@
 
     <!-- RODAPÉ DE AÇÕES -->
     <div class="form-actions footer-actions">
-      <button type="button" class="btn" [disabled]="salvando" (click)="salvar()">
-        💾 {{ salvando ? 'Salvando...' : (clienteId ? 'Atualizar Cliente' : 'Salvar Cliente') }}
+      <button
+        type="button"
+        class="btn"
+        [disabled]="salvando"
+        [title]="clienteId ? 'Salvar alterações do cliente' : 'Concluir cadastro do cliente'"
+        (click)="salvar()"
+      >
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar cliente" />
+        <span>{{ salvando ? 'Salvando...' : (clienteId ? 'Atualizar Cliente' : 'Salvar Cliente') }}</span>
       </button>
-      <button type="button" class="btn btn-secondary" [disabled]="salvando" (click)="voltar()">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="salvando"
+        title="Cancelar e retornar à lista"
+        (click)="voltar()"
+      >
         Cancelar
       </button>
     </div>
   }
 </div>
 
-<!-- =================================================================== -->
-<!-- POP-UP (MODAL) DA ENGRENAGEM PARA GERENCIAR E EDITAR AS CATEGORIAS  -->
-<!-- =================================================================== -->
+<!-- MODAL DA ENGRENAGEM -->
 @if (modalAberto) {
   <div class="modal-backdrop" (click)="fecharModalOpcoes()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar {{ modalTitulo }}</h3>
-        <button type="button" class="btn-close" (click)="fecharModalOpcoes()">✕</button>
+        <h3 class="modal-titulo-icone">
+          <app-icone nome="engrenagem" [tamanho]="17" />
+          <span>Gerenciar {{ modalTitulo }}</span>
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalOpcoes()">
+          <app-icone nome="fechar" [tamanho]="17" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">
@@ -384,7 +567,10 @@
             (keyup.enter)="adicionarOpcaoModal()"
             placeholder="Adicionar novo item..."
           />
-          <button type="button" class="btn btn-sm" (click)="adicionarOpcaoModal()">+ Adicionar</button>
+          <button type="button" class="btn btn-sm" title="Adicionar item à lista" (click)="adicionarOpcaoModal()">
+            <app-icone nome="mais" [tamanho]="15" dica="Adicionar" />
+            <span>Adicionar</span>
+          </button>
         </div>
 
         @if (modalItens.length === 0) {
@@ -400,14 +586,22 @@
                     (keyup.enter)="salvarEdicaoOpcao(i)"
                   />
                   <div class="opcao-acoes">
-                    <button type="button" class="btn btn-sm btn-success" (click)="salvarEdicaoOpcao(i)">Salvar</button>
-                    <button type="button" class="btn btn-sm btn-secondary" (click)="cancelarEdicaoOpcao()">Cancelar</button>
+                    <button type="button" class="btn btn-sm btn-success" title="Confirmar novo nome" (click)="salvarEdicaoOpcao(i)">
+                      Salvar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" title="Cancelar edição" (click)="cancelarEdicaoOpcao()">
+                      Cancelar
+                    </button>
                   </div>
                 } @else {
                   <span class="opcao-nome">{{ item }}</span>
                   <div class="opcao-acoes">
-                    <button type="button" class="btn btn-sm btn-secondary" (click)="iniciarEdicaoOpcao(i)">Editar</button>
-                    <button type="button" class="btn btn-sm btn-danger" (click)="removerOpcaoModal(i)">Excluir</button>
+                    <button type="button" class="btn btn-sm btn-secondary" title="Renomear opção" (click)="iniciarEdicaoOpcao(i)">
+                      <app-icone nome="editar" [tamanho]="14" dica="Renomear opção" />
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger" title="Excluir opção" (click)="removerOpcaoModal(i)">
+                      <app-icone nome="lixeira" [tamanho]="14" dica="Excluir opção" />
+                    </button>
                   </div>
                 }
               </li>
@@ -417,7 +611,7 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="fecharModalOpcoes()">Fechar</button>
+        <button type="button" class="btn btn-secondary" title="Fechar janela" (click)="fecharModalOpcoes()">Fechar</button>
       </div>
     </div>
   </div>

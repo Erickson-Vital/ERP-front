@@ -5,10 +5,11 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { PedidoCompra, ItemPedido, Produto, Fornecedor } from '../../core/models';
 import { filtrarPor, paginar, totalPaginas } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
     selector: 'app-pedidos-compra',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, IconeComponent],
     templateUrl: './pedidos-compra.component.html',
     styleUrl: './pedidos-compra.component.css'
 })

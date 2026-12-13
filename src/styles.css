@@ -1,12 +1,69 @@
 /* ============================================================
-   Vértice — tema "Galpão" (industrial escuro)
-   Todas as cores do sistema saem destas variáveis.
+   PLATAFORMA VÉRTICE — Identidades Visuais Independentes:
+   1. VÉRTICE ERP (:root / [data-env='erp']) -> Claro minimalista + Dourado
+   2. VÉRTICE APS ([data-env='aps'])         -> Dark Azul-Marinho/Grafite + Azul/Ciano
    ============================================================ */
-:root {
-  color-scheme: dark;
+:root,
+:root[data-env='erp'] {
+  color-scheme: light;
   --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
+  --bg: #f4f6f9;
+  --bg-pattern: none;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #edf1f6;
+  --line: #e2e8f0;
+  --line-2: #cbd5e1;
+  --text: #0f172a;
+  --text-2: #2d3a4b;
+  --muted: #5b6878;
+  --faint: #758395;
+
+  --acc: #d99b00;
+  --acc-bright: #f5b915;
+  --acc-soft: rgba(245, 185, 21, 0.16);
+  --on-solid: #141414;
+
+  --primary: #f5b915;
+  --primary-hover: #e4a804;
+  --link: #9a6d00;
+  --focus-ring: rgba(245, 185, 21, 0.28);
+
+  --ok: #12805a;
+  --ok-soft: #e3f6ee;
+  --ok-line: #a6dcc4;
+  --success: #22b078;
+  --success-hover: #1b9967;
+
+  --bad: #c62f2f;
+  --bad-soft: #fdeaea;
+  --bad-line: #f2b8b8;
+  --danger: #ef5350;
+  --danger-hover: #e53935;
+
+  --warn: #b35900;
+  --warn-soft: #fff1e0;
+  --warn-line: #f5c999;
+
+  --info: #1d63c8;
+  --info-soft: #e7f0fd;
+  --info-line: #b7d0f5;
+
+  --purple: #6a4cc2;
+  --purple-soft: #f0ecfb;
+
+  --overlay: rgba(15, 23, 42, 0.46);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 26px -18px rgba(15, 23, 42, 0.2);
+  --shadow-hover: 0 14px 34px -16px rgba(217, 155, 0, 0.26);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+/* Modo escuro opcional caso o usuário ative no ERP */
+:root[data-env='erp'][data-theme='escuro'] {
+  color-scheme: dark;
   --bg: #0b0f14;
   --surface: #121920;
   --surface-2: #18212a;
@@ -17,86 +74,205 @@
   --text-2: #c3cdd7;
   --muted: #98a6b4;
   --faint: #7d8b99;
-
   --acc: #f5b915;
+  --acc-bright: #f5b915;
   --acc-soft: rgba(245, 185, 21, 0.14);
   --on-solid: #141414;
-
-  --primary: var(--acc);
+  --primary: #f5b915;
   --primary-hover: #ffcb3d;
-  --link: var(--acc);
+  --link: #f5b915;
   --focus-ring: rgba(245, 185, 21, 0.25);
-
   --ok: #3fcf8e;
   --ok-soft: rgba(63, 207, 142, 0.14);
   --ok-line: rgba(63, 207, 142, 0.35);
   --success: #3fcf8e;
   --success-hover: #5cdca1;
-
   --bad: #ff7b7b;
   --bad-soft: rgba(255, 123, 123, 0.13);
   --bad-line: rgba(255, 123, 123, 0.35);
   --danger: #ff6b6b;
   --danger-hover: #ff8787;
-
   --warn: #ffa94d;
   --warn-soft: rgba(255, 169, 77, 0.14);
   --warn-line: rgba(255, 169, 77, 0.35);
-
   --info: #6aa8ff;
   --info-soft: rgba(106, 168, 255, 0.14);
   --info-line: rgba(106, 168, 255, 0.35);
-
   --purple: #b39dff;
   --purple-soft: rgba(179, 157, 255, 0.14);
-
-  --overlay: rgba(5, 8, 12, 0.66);
+  --overlay: rgba(5, 8, 12, 0.68);
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.02), 0 12px 32px -18px rgba(0, 0, 0, 0.7);
   --shadow-hover: 0 16px 44px -16px rgba(245, 185, 21, 0.28);
-  --radius: 14px;
-  --radius-sm: 10px;
 }
 
-/* Tema claro (botão no topo). Mesmas variáveis, outros valores. */
-:root[data-theme='claro'] {
+/* ============================================================
+   VÉRTICE APS — Central Industrial (Dark Navy / Grafite + Azul & Ciano)
+   ============================================================ */
+:root[data-env='aps'] {
+  color-scheme: dark;
+  --bg: #070d18;
+  --bg-pattern:
+    radial-gradient(circle at 16% 0%, rgba(14, 165, 233, 0.12), transparent 44%),
+    radial-gradient(circle at 90% 10%, rgba(34, 211, 238, 0.08), transparent 38%);
+  --surface: rgba(13, 23, 39, 0.84);
+  --surface-2: rgba(18, 31, 52, 0.9);
+  --surface-3: #1b2e4b;
+  --line: rgba(56, 189, 248, 0.14);
+  --line-2: rgba(56, 189, 248, 0.26);
+  --text: #e6f0ff;
+  --text-2: #c2d4ec;
+  --muted: #849bb8;
+  --faint: #657d9c;
+
+  --acc: #22d3ee;
+  --acc-bright: #38bdf8;
+  --acc-soft: rgba(34, 211, 238, 0.14);
+  --on-solid: #041220;
+
+  --primary: #0ea5e9;
+  --primary-hover: #38bdf8;
+  --link: #38bdf8;
+  --focus-ring: rgba(34, 211, 238, 0.28);
+
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --ok-line: rgba(52, 211, 153, 0.34);
+  --success: #10b981;
+  --success-hover: #34d399;
+
+  --bad: #fb7185;
+  --bad-soft: rgba(251, 113, 133, 0.14);
+  --bad-line: rgba(251, 113, 133, 0.35);
+  --danger: #f43f5e;
+  --danger-hover: #fb7185;
+
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.14);
+  --warn-line: rgba(251, 191, 36, 0.34);
+
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.16);
+  --info-line: rgba(56, 189, 248, 0.35);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(167, 139, 250, 0.16);
+
+  --overlay: rgba(3, 8, 18, 0.74);
+  --shadow: 0 1px 0 rgba(56, 189, 248, 0.05), 0 16px 38px -18px rgba(2, 6, 16, 0.82);
+  --shadow-hover: 0 18px 44px -16px rgba(34, 211, 238, 0.26);
+}
+
+/* Modo claro opcional no VÉRTICE APS (mantém identidade industrial Azul & Ciano) */
+:root[data-env='aps'][data-theme='claro'] {
   color-scheme: light;
-  --bg: #eef1f4;
+  --bg: #eef4fa;
+  --bg-pattern:
+    radial-gradient(circle at 16% 0%, rgba(14, 165, 233, 0.1), transparent 44%),
+    radial-gradient(circle at 90% 10%, rgba(6, 182, 212, 0.08), transparent 38%);
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-2: #f5f9fd;
+  --surface-3: #e4eef8;
+  --line: #d4e2f0;
+  --line-2: #b8cde3;
+  --text: #0b172a;
+  --text-2: #243852;
+  --muted: #526882;
+  --faint: #6e849e;
+
+  --acc: #0284c7;
+  --acc-bright: #0ea5e9;
+  --acc-soft: rgba(14, 165, 233, 0.14);
+  --on-solid: #ffffff;
+
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --link: #0369a1;
+  --focus-ring: rgba(14, 165, 233, 0.28);
+
+  --ok: #0d8a60;
+  --ok-soft: #e2f7ef;
+  --ok-line: #a3dec6;
+  --success: #0f9f6e;
+  --success-hover: #0b875d;
+
+  --bad: #c82846;
+  --bad-soft: #fde9ed;
+  --bad-line: #f5b8c4;
+  --danger: #e11d48;
+  --danger-hover: #be123c;
+
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --warn-line: #fcd34d;
+
+  --info: #0284c7;
+  --info-soft: #e0f2fe;
+  --info-line: #bae6fd;
+
+  --purple: #6d28d9;
+  --purple-soft: #ede9fe;
+
+   --overlay: rgba(11, 23, 42, 0.45);
+   --shadow: 0 1px 2px rgba(11, 23, 42, 0.06), 0 12px 28px -18px rgba(2, 132, 199, 0.22);
+   --shadow-hover: 0 16px 36px -16px rgba(2, 132, 199, 0.3);
+}
+
+/* ============================================================
+   VÉRTICE ADMIN — Governança & Segurança (Grafite + Prata + Azul + Dourado)
+   ============================================================ */
+:root[data-env='admin'] {
+  color-scheme: light;
+  --bg: #f1f5f9;
+  --bg-pattern: radial-gradient(circle at 88% 4%, rgba(37, 99, 235, 0.08), transparent 40%);
   --surface: #ffffff;
-  --surface-2: #f5f7f9;
-  --surface-3: #e8ecf0;
-  --line: #dde3e9;
-  --line-2: #c9d2db;
-  --text: #121820;
-  --text-2: #2f3b47;
-  --muted: #566472;
-  --faint: #6b7886;
-  --acc: #e0a500;
-  --acc-soft: rgba(224, 165, 0, 0.14);
-  --primary: #f5b915;
-  --primary-hover: #e6aa00;
-  --link: #8a5f00;
-  --focus-ring: rgba(224, 165, 0, 0.3);
-  --ok: #12805a;
-  --ok-soft: #e3f6ee;
-  --ok-line: #a6dcc4;
-  --success: #34c287;
-  --success-hover: #2bb07a;
-  --bad: #c62f2f;
-  --bad-soft: #fdeaea;
-  --bad-line: #f2b8b8;
-  --danger: #ff6b6b;
-  --danger-hover: #ff5252;
-  --warn: #b35900;
-  --warn-soft: #fff1e0;
-  --warn-line: #f5c999;
-  --info: #1f5fc4;
-  --info-soft: #e7f0fd;
-  --info-line: #b7d0f5;
-  --purple: #6a4cc2;
-  --purple-soft: #f0ecfb;
-  --overlay: rgba(18, 24, 32, 0.45);
-  --shadow: 0 1px 2px rgba(18, 24, 32, 0.06), 0 8px 24px -16px rgba(18, 24, 32, 0.25);
-  --shadow-hover: 0 14px 36px -16px rgba(18, 24, 32, 0.3);
+  --surface-2: #f8fafc;
+  --surface-3: #e2e8f0;
+  --line: #dbe3ee;
+  --line-2: #cbd5e1;
+  --text: #0f172a;
+  --text-2: #1e293b;
+  --muted: #526277;
+  --faint: #64748b;
+
+  --acc: #2563eb;
+  --acc-bright: #3b82f6;
+  --acc-soft: rgba(37, 99, 235, 0.12);
+  --on-solid: #ffffff;
+
+  --primary: #1e293b;
+  --primary-hover: #2563eb;
+  --link: #1d4ed8;
+  --focus-ring: rgba(37, 99, 235, 0.24);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 12px 28px -18px rgba(30, 41, 59, 0.24);
+  --shadow-hover: 0 16px 36px -16px rgba(37, 99, 235, 0.28);
+}
+
+:root[data-env='admin'][data-theme='escuro'] {
+  color-scheme: dark;
+  --bg: #0b111d;
+  --bg-pattern: radial-gradient(circle at 85% 5%, rgba(59, 130, 246, 0.12), transparent 42%);
+  --surface: #131c2e;
+  --surface-2: #19253b;
+  --surface-3: #24334f;
+  --line: #263552;
+  --line-2: #35486b;
+  --text: #e2e8f0;
+  --text-2: #cbd5e1;
+  --muted: #94a3b8;
+  --faint: #64748b;
+
+  --acc: #60a5fa;
+  --acc-bright: #93c5fd;
+  --acc-soft: rgba(96, 165, 250, 0.15);
+  --on-solid: #0f172a;
+
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --link: #60a5fa;
+  --focus-ring: rgba(96, 165, 250, 0.26);
+  --overlay: rgba(5, 9, 18, 0.72);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 14px 34px -18px rgba(0, 0, 0, 0.75);
+  --shadow-hover: 0 16px 40px -16px rgba(59, 130, 246, 0.3);
 }
 
 * { box-sizing: border-box; }
@@ -107,8 +283,11 @@ html, body {
   font-family: var(--font);
   font-size: 14px;
   color: var(--text);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--bg-pattern);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.28s ease, color 0.22s ease;
 }
 
 h1, h2, h3, h4 { margin-top: 0; letter-spacing: -0.01em; }
@@ -141,7 +320,7 @@ a { color: var(--link); }
   font: 600 13.5px var(--font);
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  transition: background 0.16s, transform 0.16s, box-shadow 0.16s, border-color 0.16s;
 }
 .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
 .btn:active { transform: none; }
@@ -151,16 +330,16 @@ a { color: var(--link); }
 .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--line-2); }
 .btn-secondary:hover { background: var(--surface-3); border-color: var(--acc); }
 
-.btn-danger { background: var(--danger); color: var(--on-solid); }
+.btn-danger { background: var(--danger); color: #fff; }
 .btn-danger:hover { background: var(--danger-hover); }
 
-.btn-success { background: var(--success); color: var(--on-solid); }
+.btn-success { background: var(--success); color: #fff; }
 .btn-success:hover { background: var(--success-hover); }
 
-.btn-warn { background: var(--warn); color: var(--on-solid); }
+.btn-warn { background: var(--warn); color: #fff; }
 .btn-warn:hover { filter: brightness(1.08); background: var(--warn); }
 
-.btn-purple { background: var(--purple); color: var(--on-solid); }
+.btn-purple { background: var(--purple); color: #fff; }
 .btn-purple:hover { filter: brightness(1.08); background: var(--purple); }
 
 .btn-sm { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
@@ -173,7 +352,11 @@ a { color: var(--link); }
   padding: 20px;
   box-shadow: var(--shadow);
   margin-bottom: 20px;
-  animation: subir 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: subir 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+:root[data-env='aps'] .card {
+  backdrop-filter: blur(12px);
 }
 
 .card-header {
@@ -234,7 +417,7 @@ input, select, textarea { color: var(--text); font-family: inherit; }
   color: var(--text);
   font-size: 14px;
   font-family: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.2s;
 }
 .form-group input:focus,
 .form-group select:focus,
@@ -278,7 +461,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--acc); }
 .badge-purple { background: var(--purple-soft); color: var(--purple); }
 .badge-yellow { background: var(--acc-soft); color: var(--acc); }
 
-/* ---------- Paginação ---------- */
+/* ---------- Paginação / filtros / alertas ---------- */
 .paginacao {
   display: flex;
   gap: 1rem;
@@ -289,13 +472,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--acc); }
 }
 .paginacao span { color: var(--muted); font-size: 0.9rem; }
 
-/* ---------- Filtros / toolbar ---------- */
-.filtros {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
+.filtros { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .filtro-input { min-width: 300px; }
 
 .toolbar {
@@ -306,7 +483,6 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--acc); }
   flex-wrap: wrap;
 }
 
-/* ---------- Alertas ---------- */
 .alert {
   padding: 12px 16px;
   border-radius: var(--radius-sm);
@@ -316,26 +492,136 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--acc); }
 .alert-error { background: var(--bad-soft); color: var(--bad); border-color: var(--bad-line); }
 .alert-success { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
 
-.empty {
-  text-align: center;
-  padding: 40px;
-  color: var(--faint);
+.empty { text-align: center; padding: 40px; color: var(--faint); }
+
+/* ---------- Assinatura visual do logo VÉRTICE ---------- */
+.listra {
+  background: repeating-linear-gradient(135deg, #f5b915 0 8px, #141414 8px 16px);
+  transition: box-shadow 0.25s ease;
 }
+:root[data-env='aps'] .listra {
+  background: repeating-linear-gradient(135deg, #22d3ee 0 8px, #0b192e 8px 16px);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+}
+:root[data-env='admin'] .listra {
+  background: repeating-linear-gradient(135deg, #3b82f6 0 7px, #1e293b 7px 14px, #f5b915 14px 16px);
+}
+
+/* ---------- Utilitários visuais do VÉRTICE APS (Cockpit e Módulos) ---------- */
+.aps-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.aps-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.aps-atalho-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.aps-atalho-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--acc);
+  box-shadow: var(--shadow-hover);
+}
+.aps-atalho-icone {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+.aps-atalho-corpo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.aps-atalho-corpo strong { font-size: 14px; color: var(--text); }
+.aps-atalho-corpo small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+.aps-alerta-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.aps-alerta-item.critico { border-left-color: var(--bad); }
+.aps-alerta-item.info { border-left-color: var(--info); }
+
+.aps-roadmap-box {
+  padding: 36px 28px;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+  background: var(--surface-2);
+  text-align: center;
+  max-width: 680px;
+  margin: 12px auto;
+}
+.aps-roadmap-icone {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+
+kbd {
+  font: 600 10.5px var(--mono);
+  padding: 2px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+/* ---------- Modal Pesquisa Global (Ctrl+K) ---------- */
+.busca-fundo { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; align-items: flex-start; padding-top: 11vh; background: var(--overlay); backdrop-filter: blur(6px); }
+.busca { width: min(640px, 92vw); overflow: hidden; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.55); }
+.busca-campo { display: flex; align-items: center; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line); color: var(--acc); }
+.busca-campo input { flex: 1; border: 0; outline: none; background: transparent; font: 500 16px var(--font); color: var(--text); }
+.busca-lista { max-height: 50vh; overflow-y: auto; padding: 6px 0; }
+.busca-item { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--text); font: 500 13.5px var(--font); text-align: left; cursor: pointer; }
+.busca-item.sel { background: var(--acc-soft); }
+.busca-item.sel .busca-icone { color: var(--acc); }
+.busca-icone { color: var(--muted); display: inline-flex; }
+.busca-label { flex: 1; }
+.busca-rodape { display: flex; gap: 18px; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 10px; }
 
 /* ---------- Animações compartilhadas ---------- */
 @keyframes subir {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes crescer-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes crescer-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes pulso {
-  0% { box-shadow: 0 0 0 0 rgba(63, 207, 142, 0.6); }
-  100% { box-shadow: 0 0 0 10px rgba(63, 207, 142, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); }
+  100% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
 }
 
-.listra {
-  background: repeating-linear-gradient(135deg, var(--acc) 0 8px, #141414 8px 16px);
+@media (max-width: 720px) {
+  .aps-grid-2 { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Armazem, ArmazemCreate, EstoqueProduto, EstoqueEmergencia, Produto } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
     selector: 'app-gestao-estoque',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, IconeComponent],
     templateUrl: './gestao-estoque.component.html',
     styleUrl: './gestao-estoque.component.css'
 })

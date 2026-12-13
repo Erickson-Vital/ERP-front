@@ -6,10 +6,11 @@ import { mensagemErro } from '../../core/error-util';
 import { Auditoria } from '../../core/models';
 import { MENUS, menuPorCodigo } from '../../core/menus';
 import { paginar, totalPaginas } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
     selector: 'app-auditoria',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, IconeComponent],
     templateUrl: './auditoria.component.html',
     styleUrl: './auditoria.component.css'
 })

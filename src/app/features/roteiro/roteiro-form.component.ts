@@ -6,10 +6,11 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { Roteiro, RoteiroCreate, RoteiroItem, Produto, Recurso, OpcaoCategoria } from '../../core/models';
 import { normalizar } from '../../core/paginacao';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-roteiro-form',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './roteiro-form.component.html',
   styleUrl: './roteiro-form.component.css'
 })

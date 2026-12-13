@@ -14,10 +14,11 @@ import {
   exportarPedidoIndividualExcel,
   exportarPedidoIndividualPdf
 } from './pedido-venda-export.util';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-pedidos-venda',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './pedidos-venda.component.html',
   styleUrl: './pedidos-venda.component.css'
 })

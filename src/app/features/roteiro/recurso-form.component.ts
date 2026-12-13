@@ -5,10 +5,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { RecursoCreate, OpcaoCategoria } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-recurso-form',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './recurso-form.component.html',
   styleUrl: './recurso-form.component.css'
 })

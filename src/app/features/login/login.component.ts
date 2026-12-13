@@ -35,7 +35,7 @@ export class LoginComponent {
         this.auth.salvarSessao(s);
         this.carregando = false;
         const redirect = this.redirectSeguro(this.route.snapshot.queryParams['redirect']);
-        const destino = redirect ?? this.rotaInicial(s.isAdmin, s.menus);
+        const destino = redirect ?? '/portal';
         this.router.navigateByUrl(destino);
       },
       error: (e) => {
@@ -58,9 +58,12 @@ export class LoginComponent {
   }
 
   private rotaInicial(isAdmin: boolean, menus: string[]): string {
-    const ordem = ['painel', 'estoque', 'pedidos-venda', 'pedidos-compra', 'clientes', 'fornecedores', 'produtos', 'financeiro', 'usuarios', 'auditoria'];
+    const ordem = ['painel', 'estoque', 'pedidos-venda', 'pedidos-compra', 'ordens-producao', 'clientes', 'fornecedores', 'produtos', 'roteiro', 'bom', 'gestao-estoque', 'financeiro', 'aps', 'usuarios', 'auditoria'];
     for (const m of ordem) {
-      if (isAdmin || menus.indexOf(m) >= 0) return '/' + m;
+      const temRoteiroLegado = m === 'roteiro' && menus.indexOf('processos') >= 0;
+      if (isAdmin || menus.indexOf(m) >= 0 || temRoteiroLegado) {
+        return m === 'aps' ? '/aps/cockpit' : '/' + m;
+      }
     }
     return '/painel';
   }

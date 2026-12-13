@@ -4,7 +4,9 @@
       <h2>{{ recursoId ? 'Editar Recurso' : 'Novo Recurso' }}</h2>
       <p class="subtitulo">Cadastre máquinas, postos ou mão de obra informando código, nome, valor hora e tipo.</p>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="voltar()">← Voltar para a Lista</button>
+    <button type="button" class="btn btn-secondary" title="Voltar para a listagem de recursos" (click)="voltar()">
+      <app-icone nome="seta-esq" [tamanho]="16" dica="Voltar" /> Voltar para a Lista
+    </button>
   </div>
 
   @if (error) {
@@ -45,10 +47,10 @@
           <button
             type="button"
             class="btn-gear"
-            title="Gerenciar Tipos de Recurso"
+            title="Gerenciar tipos de recurso"
             (click)="abrirModalTipos()"
           >
-            ⚙️
+            <app-icone nome="engrenagem" [tamanho]="16" dica="Gerenciar tipos de recurso" />
           </button>
         </div>
       </div>
@@ -90,10 +92,11 @@
     </div>
 
     <div class="form-actions footer-actions">
-      <button type="button" class="btn" [disabled]="salvando" (click)="salvar()">
-        💾 {{ salvando ? 'Salvando...' : (recursoId ? 'Atualizar Recurso' : 'Salvar Recurso') }}
+      <button type="button" class="btn" [disabled]="salvando" [title]="recursoId ? 'Salvar alterações do recurso' : 'Salvar novo recurso'" (click)="salvar()">
+        <app-icone nome="salvar" [tamanho]="16" dica="Salvar recurso" />
+        {{ salvando ? 'Salvando...' : (recursoId ? 'Atualizar Recurso' : 'Salvar Recurso') }}
       </button>
-      <button type="button" class="btn btn-secondary" [disabled]="salvando" (click)="voltar()">
+      <button type="button" class="btn btn-secondary" [disabled]="salvando" title="Cancelar e voltar para a lista" (click)="voltar()">
         Cancelar
       </button>
     </div>
@@ -107,8 +110,12 @@
   <div class="modal-backdrop" (click)="fecharModalTipos()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚙️ Gerenciar Tipos de Recurso</h3>
-        <button type="button" class="btn-close" (click)="fecharModalTipos()">✕</button>
+        <h3 style="display:inline-flex;align-items:center;gap:8px">
+          <app-icone nome="engrenagem" [tamanho]="17" dica="Gerenciar tipos de recurso" /> Gerenciar Tipos de Recurso
+        </h3>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="fecharModalTipos()">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">

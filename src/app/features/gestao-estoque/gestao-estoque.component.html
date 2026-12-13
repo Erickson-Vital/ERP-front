@@ -1,6 +1,8 @@
 <div class="card">
   <div class="card-header">
-    <h2>🏭 Gestão do Estoque</h2>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="gestao-estoque" [tamanho]="19" dica="Gestão do estoque" /> Gestão do Estoque
+    </h2>
   </div>
   <p class="dica">
     Cadastre aqui os <strong>locais / armazéns</strong> existentes e defina a
@@ -13,9 +15,11 @@
 <!-- ============ 1. MATERIAIS EM ESTADO DE EMERGÊNCIA (destaque) ============ -->
 <div class="card card-emergencia">
   <div class="card-header">
-    <h2>🚨 Materiais em estado de emergência ({{ emergencias.length }})</h2>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="alerta" [tamanho]="18" dica="Materiais em emergência" /> Materiais em estado de emergência ({{ emergencias.length }})
+    </h2>
     <div class="filtros">
-      <select [(ngModel)]="armazemFiltro" (ngModelChange)="selecionarArmazem()">
+      <select [(ngModel)]="armazemFiltro" (ngModelChange)="selecionarArmazem()" title="Filtrar por armazém">
         <option value="">Todos os armazéns</option>
         @for (a of armazens; track a) {
           <option [value]="a.id">{{ a.nome }}</option>
@@ -25,8 +29,8 @@
   </div>
 
   @if (emergencias.length === 0) {
-    <div class="empty-empty">
-      ✅ Nenhum material em estado de emergência no momento.
+    <div class="empty-empty" style="display:flex;align-items:center;justify-content:center;gap:6px">
+      <app-icone nome="check" [tamanho]="16" dica="Tudo normal" /> Nenhum material em estado de emergência no momento.
     </div>
   }
 
@@ -100,8 +104,10 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn" (click)="salvarArmazem()">💾 {{ editandoArmazem ? 'Atualizar' : 'Salvar' }}</button>
-    <button class="btn btn-secondary" (click)="novoArmazem()">Limpar</button>
+    <button class="btn" [title]="editandoArmazem ? 'Salvar alterações do armazém' : 'Salvar novo armazém'" (click)="salvarArmazem()">
+      <app-icone nome="salvar" [tamanho]="16" dica="Salvar armazém" /> {{ editandoArmazem ? 'Atualizar' : 'Salvar' }}
+    </button>
+    <button class="btn btn-secondary" title="Limpar formulário de armazém" (click)="novoArmazem()">Limpar</button>
   </div>
 </div>
 
@@ -145,11 +151,16 @@
               </span>
             </td>
             <td class="actions">
-              <button class="btn btn-sm" [ngClass]="a.ativo ? 'btn-warn' : 'btn-success'" (click)="alternarAtivoArmazem(a)">
-                {{ a.ativo ? '🚫 Desativar' : '✅ Ativar' }}
+              <button class="btn btn-sm" [ngClass]="a.ativo ? 'btn-warn' : 'btn-success'" [title]="a.ativo ? 'Desativar armazém' : 'Reativar armazém'" (click)="alternarAtivoArmazem(a)">
+                <app-icone [nome]="a.ativo ? 'bloquear' : 'check'" [tamanho]="14" [dica]="a.ativo ? 'Desativar' : 'Ativar'" />
+                {{ a.ativo ? 'Desativar' : 'Ativar' }}
               </button>
-              <button class="btn btn-sm btn-secondary" (click)="editarArmazem(a)">Editar</button>
-              <button class="btn btn-sm btn-danger" (click)="excluirArmazem(a)">Excluir</button>
+              <button class="btn btn-sm btn-secondary" title="Editar armazém" (click)="editarArmazem(a)">
+                <app-icone nome="editar" [tamanho]="14" dica="Editar armazém" /> Editar
+              </button>
+              <button class="btn btn-sm btn-danger" title="Excluir armazém" (click)="excluirArmazem(a)">
+                <app-icone nome="lixeira" [tamanho]="14" dica="Excluir armazém" /> Excluir
+              </button>
             </td>
           </tr>
         }
@@ -161,7 +172,9 @@
 <!-- ============ 3. QUANTIDADE DE EMERGÊNCIA POR MATERIAL ============ -->
 <div class="card">
   <div class="card-header">
-    <h2>⚙️ Quantidade de emergência por material</h2>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="engrenagem" [tamanho]="18" dica="Configurar estoque de emergência" /> Quantidade de emergência por material
+    </h2>
   </div>
 
   <div class="linha-add">
@@ -187,7 +200,9 @@
       <label>Qtd. de emergência</label>
       <input type="number" step="1" min="0" [(ngModel)]="quantidadeEmergencia" />
     </div>
-    <button class="btn" (click)="definirEmergencia()">💾 Definir</button>
+    <button class="btn" title="Salvar quantidade mínima de emergência para este material" (click)="definirEmergencia()">
+      <app-icone nome="salvar" [tamanho]="15" dica="Salvar quantidade de emergência" /> Definir
+    </button>
   </div>
   <p class="obs">
     A quantidade de emergência é o saldo mínimo de segurança. Quando o saldo atual ficar
@@ -199,10 +214,12 @@
 <!-- ============ 4. POSIÇÃO DE ESTOQUE (paginada) ============ -->
 <div class="card">
   <div class="card-header">
-    <h2>📦 Posição de estoque ({{ totalPaginados }})</h2>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="produtos" [tamanho]="18" dica="Posição de estoque" /> Posição de estoque ({{ totalPaginados }})
+    </h2>
     <div class="filtros">
       <input class="filtro-input" [(ngModel)]="filtroPosicao" (ngModelChange)="onFiltroPosicao()"
-        placeholder="🔍 Buscar por código, descrição ou armazém..." />
+        title="Buscar item de estoque por código, descrição ou armazém" placeholder="Buscar por código, descrição ou armazém..." />
         <select [(ngModel)]="armazemFiltro" (ngModelChange)="selecionarArmazem()">
           <option value="">Todos os armazéns</option>
           @for (a of armazens; track a) {
@@ -248,7 +265,9 @@
               <td>{{ e.quantidadeMaxima | number:'1.0-4' }}</td>
               <td>
                 @if (e.emEmergencia) {
-                  <span class="badge badge-red">🚨 Emergência</span>
+                  <span class="badge badge-red" title="Material em estado de emergência" style="display:inline-flex;align-items:center;gap:4px">
+                    <app-icone nome="alerta" [tamanho]="13" dica="Emergência" /> Emergência
+                  </span>
                 }
                 @if (e.negativo) {
                   <span class="badge badge-red">Negativo</span>

@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent)
   },
   {
+    path: 'portal',
+    canActivate: guard,
+    loadComponent: () => import('./features/portal/portal.component').then(m => m.PortalComponent)
+  },
+  {
     path: 'painel',
     canActivate: guard,
     data: { menu: 'painel' },
@@ -177,10 +182,17 @@ export const routes: Routes = [
     data: { menu: 'ordens-producao' },
     loadComponent: () => import('./features/ordens-producao/ordens-producao.component').then(m => m.OrdensProducaoComponent)
   },
+  { path: 'aps', redirectTo: 'aps/cockpit', pathMatch: 'full' },
   {
-    path: 'aps',
+    path: 'aps/producao-3d',
     canActivate: guard,
-    data: { menu: 'aps' },
+    data: { menu: 'aps-producao-3d' },
+    loadComponent: () => import('./features/producao-3d/producao-3d.component').then(m => m.Producao3dComponent)
+  },
+  {
+    path: 'aps/:secao',
+    canActivate: guard,
+    data: { menu: 'aps-dinamico' },
     loadComponent: () => import('./features/aps/aps.component').then(m => m.ApsComponent)
   },
   {
@@ -201,6 +213,6 @@ export const routes: Routes = [
     data: { menu: 'auditoria' },
     loadComponent: () => import('./features/auditoria/auditoria.component').then(m => m.AuditoriaComponent)
   },
-  { path: '', redirectTo: 'painel', pathMatch: 'full' },
-  { path: '**', redirectTo: 'painel' }
+  { path: '', redirectTo: 'portal', pathMatch: 'full' },
+  { path: '**', redirectTo: 'portal' }
 ];

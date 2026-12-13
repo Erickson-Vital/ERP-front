@@ -1,23 +1,37 @@
-<!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
+<!-- 1º CARD: BUSCA INSTANTÂNEA E FILTROS -->
 <div class="card">
   <div class="card-header">
-    <h2>🔍 Filtros de Pesquisa — Clientes</h2>
-    <button class="btn" (click)="novoCliente()">+ Adicionar Novo Cliente</button>
+    <h2 class="titulo-com-icone">
+      <app-icone nome="clientes" [tamanho]="19" dica="Cadastro e consulta de clientes" />
+      <span>Clientes</span>
+    </h2>
+    <button
+      type="button"
+      class="btn"
+      title="Cadastrar um novo cliente"
+      (click)="novoCliente()"
+    >
+      <app-icone nome="mais" [tamanho]="16" dica="Novo cliente" />
+      <span>Novo Cliente</span>
+    </button>
   </div>
 
-  <div class="form-grid">
+  <div class="filtros-clientes-grid">
     <div class="form-group">
-      <label>Buscar (Nome, CPF/CNPJ, Código, E-mail, Telefone, Cidade)</label>
-      <input
-        [(ngModel)]="filtroTexto"
-        (keyup.enter)="aplicarFiltro()"
-        placeholder="Digite para pesquisar..."
-      />
+      <label>Busca rápida</label>
+      <div class="input-busca-icone">
+        <app-icone nome="busca" [tamanho]="16" dica="Pesquisar clientes enquanto digita" />
+        <input
+          [(ngModel)]="filtroTexto"
+          (ngModelChange)="aoMudarFiltro()"
+          placeholder="Buscar por nome, CPF/CNPJ, código, telefone ou cidade..."
+        />
+      </div>
     </div>
 
     <div class="form-group">
       <label>Categoria</label>
-      <select [(ngModel)]="filtroCategoria">
+      <select [(ngModel)]="filtroCategoria" (ngModelChange)="aoMudarFiltro()" title="Filtrar por categoria de cliente">
         <option value="">Todas as categorias</option>
         @for (cat of categoriasDisponiveis; track cat) {
           <option [value]="cat">{{ cat }}</option>
@@ -27,26 +41,35 @@
 
     <div class="form-group">
       <label>Status</label>
-      <select [(ngModel)]="filtroStatus">
+      <select [(ngModel)]="filtroStatus" (ngModelChange)="aoMudarFiltro()" title="Filtrar por status cadastral">
+        <option value="0">Ativos</option>
+        <option value="1">Desativados</option>
         <option value="">Todos</option>
-        <option value="0">Ativo</option>
-        <option value="1">Desativado</option>
       </select>
     </div>
-  </div>
 
-  <div class="form-actions">
-    <button class="btn" (click)="aplicarFiltro()">🔍 Filtrar</button>
-    <button class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+    @if (possuiFiltroAlterado) {
+      <div class="acao-limpar-filtro">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          title="Restaurar filtros padrão (apenas clientes ativos)"
+          (click)="limparFiltro()"
+        >
+          <app-icone nome="fechar" [tamanho]="15" dica="Limpar filtros" />
+          <span>Limpar</span>
+        </button>
+      </div>
+    }
   </div>
 </div>
 
-<!-- 2º CARD: TABELA DE CONSULTA DE CLIENTES -->
+<!-- 2º CARD: TABELA DE CLIENTES ORDENÁVEL -->
 <div class="card">
   <div class="card-header">
-    <h2>Clientes ({{ filtrados.length }})</h2>
+    <h2>Resultados ({{ filtrados.length }})</h2>
     <div class="filtros">
-      <select [(ngModel)]="tamanho" (ngModelChange)="onTamanhoChange()">
+      <select [(ngModel)]="tamanho" (ngModelChange)="onTamanhoChange()" title="Quantidade de clientes por página">
         <option [ngValue]="10">10 / pág.</option>
         <option [ngValue]="25">25 / pág.</option>
         <option [ngValue]="50">50 / pág.</option>
@@ -58,66 +81,160 @@
   @if (error) {
     <div class="alert alert-error">{{ error }}</div>
   }
+  @if (sucesso) {
+    <div class="alert alert-success">{{ sucesso }}</div>
+  }
 
   @if (loading) {
-    <div class="empty">Carregando...</div>
-  }
-  @if (!loading && filtrados.length === 0) {
-    <div class="empty">Nenhum cliente encontrado com os filtros aplicados.</div>
-  }
-
-  @if (!loading && filtrados.length > 0) {
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Nome / Razão Social</th>
-          <th>CPF/CNPJ</th>
-          <th>Código</th>
-          <th>Categoria</th>
-          <th>E-mail</th>
-          <th>Telefone / Celular</th>
-          <th>Limite Crédito</th>
-          <th>Status</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (c of paginados; track c.id) {
+    <div class="empty">Carregando clientes...</div>
+  } @else if (filtrados.length === 0) {
+    <div class="empty">Nenhum cliente encontrado com os filtros atuais.</div>
+  } @else {
+    <div class="tabela-clientes-wrap">
+      <table class="table tabela-clientes">
+        <thead>
           <tr>
-            <td><strong>{{ c.nome }}</strong></td>
-            <td>{{ c.cpfCnpj }}</td>
-            <td>{{ c.codigoCliente }}</td>
-            <td>{{ c.categoria || '—' }}</td>
-            <td>{{ c.emailPrincipal || '—' }}</td>
-            <td>{{ c.celular || c.telefonePrincipal || '—' }}</td>
-            <td>{{ c.limiteCredito | currency:'BRL' }}</td>
-            <td>
-              <span class="badge" [ngClass]="ehAtivo(c) ? 'badge-green' : 'badge-red'">
-                {{ ehAtivo(c) ? 'Ativo' : 'Desativado' }}
-              </span>
-            </td>
-            <td class="actions">
-              <button class="btn btn-sm btn-secondary" (click)="editar(c)">Editar</button>
-              <button
-                class="btn btn-sm"
-                [ngClass]="ehAtivo(c) ? 'btn-warn' : 'btn-success'"
-                (click)="alternarAtivo(c)"
-              >
-                {{ ehAtivo(c) ? 'Desativar' : 'Ativar' }}
+            <th>
+              <button type="button" class="th-sort" title="Ordenar por Nome / Razão Social" (click)="ordenarPor('nome')">
+                <span>Nome / Razão Social</span>
+                <app-icone [nome]="iconeOrdenacao('nome')" [tamanho]="13" />
               </button>
-              <button class="btn btn-sm btn-danger" (click)="excluir(c)">Excluir</button>
-            </td>
+            </th>
+            <th>
+              <button type="button" class="th-sort" title="Ordenar por CPF/CNPJ" (click)="ordenarPor('cpfCnpj')">
+                <span>CPF / CNPJ</span>
+                <app-icone [nome]="iconeOrdenacao('cpfCnpj')" [tamanho]="13" />
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" title="Ordenar por Cidade/UF" (click)="ordenarPor('cidadeUf')">
+                <span>Cidade / UF</span>
+                <app-icone [nome]="iconeOrdenacao('cidadeUf')" [tamanho]="13" />
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" title="Ordenar por Telefone" (click)="ordenarPor('telefone')">
+                <span>Telefone</span>
+                <app-icone [nome]="iconeOrdenacao('telefone')" [tamanho]="13" />
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" title="Ordenar por Limite de Crédito" (click)="ordenarPor('limiteCredito')">
+                <span>Limite</span>
+                <app-icone [nome]="iconeOrdenacao('limiteCredito')" [tamanho]="13" />
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" title="Ordenar pela data do último pedido faturado" (click)="ordenarPor('ultimaCompra')">
+                <span>Última Compra</span>
+                <app-icone [nome]="iconeOrdenacao('ultimaCompra')" [tamanho]="13" />
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" title="Ordenar por Status" (click)="ordenarPor('status')">
+                <span>Status</span>
+                <app-icone [nome]="iconeOrdenacao('status')" [tamanho]="13" />
+              </button>
+            </th>
+            <th class="th-acoes">Ações</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (c of paginados; track c.id) {
+            <tr [class.cliente-desativado]="!ehAtivo(c)">
+              <td>
+                <div class="nome-cliente-celula">
+                  <strong>{{ c.nome }}</strong>
+                  <span class="sub-codigo mono">{{ c.codigoCliente }}</span>
+                </div>
+              </td>
+              <td class="mono sem-quebra">{{ c.cpfCnpj }}</td>
+              <td class="sem-quebra">{{ cidadeUf(c) || '—' }}</td>
+              <td class="sem-quebra">{{ telefoneExibicao(c) || '—' }}</td>
+              <td class="mono sem-quebra">{{ c.limiteCredito | currency:'BRL' }}</td>
+              <td class="mono sem-quebra">
+                @if (c.dataUltimaCompra) {
+                  <span title="Último pedido faturado deste cliente">{{ c.dataUltimaCompra | date:'dd/MM/yyyy' }}</span>
+                } @else {
+                  <span class="texto-suave" title="Nenhum pedido faturado até o momento">—</span>
+                }
+              </td>
+              <td>
+                <span class="badge" [ngClass]="ehAtivo(c) ? 'badge-green' : 'badge-red'">
+                  {{ ehAtivo(c) ? 'Ativo' : 'Desativado' }}
+                </span>
+              </td>
+              <td class="celula-acoes">
+                <div class="acoes-linha">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-secondary"
+                    title="Editar cadastro do cliente"
+                    (click)="editar(c)"
+                  >
+                    <app-icone nome="editar" [tamanho]="14" dica="Editar cliente" />
+                    <span>Editar</span>
+                  </button>
+
+                  <div class="menu-mais-wrap">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary btn-mais"
+                      title="Mais opções para este cliente"
+                      (click)="alternarMenuLinha(c.id, $event)"
+                    >
+                      <app-icone nome="mais-opcoes" [tamanho]="16" dica="Mais opções" />
+                    </button>
+
+                    @if (menuAbertoId === c.id) {
+                      <div class="menu-dropdown" (click)="$event.stopPropagation()">
+                        <button
+                          type="button"
+                          class="menu-dropdown-item"
+                          [title]="ehAtivo(c) ? 'Desativar este cliente para novas vendas' : 'Reativar este cliente'"
+                          (click)="alternarAtivo(c)"
+                        >
+                          <app-icone [nome]="ehAtivo(c) ? 'bloquear' : 'check'" [tamanho]="15" />
+                          <span>{{ ehAtivo(c) ? 'Desativar cliente' : 'Ativar cliente' }}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="menu-dropdown-item perigo"
+                          [disabled]="!podeExcluir(c)"
+                          [title]="
+                            podeExcluir(c)
+                              ? 'Excluir permanentemente este cliente (sem pedidos vinculados)'
+                              : 'Exclusão bloqueada: cliente possui ' + c.totalPedidos + ' pedido(s). Use Desativar.'
+                          "
+                          (click)="excluir(c)"
+                        >
+                          <app-icone nome="lixeira" [tamanho]="15" />
+                          <span>
+                            {{ podeExcluir(c) ? 'Excluir cliente' : 'Excluir (possui pedidos)' }}
+                          </span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 
   @if (!loading && totalPaginas > 1) {
     <div class="paginacao">
-      <button class="btn btn-sm btn-secondary" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">‹ Anterior</button>
+      <button class="btn btn-sm btn-secondary" title="Página anterior" [disabled]="pagina <= 1" (click)="irPagina(pagina - 1)">
+        ‹ Anterior
+      </button>
       <span>Página {{ pagina }} de {{ totalPaginas }}</span>
-      <button class="btn btn-sm btn-secondary" [disabled]="pagina >= totalPaginas" (click)="irPagina(pagina + 1)">Próxima ›</button>
+      <button class="btn btn-sm btn-secondary" title="Próxima página" [disabled]="pagina >= totalPaginas" (click)="irPagina(pagina + 1)">
+        Próxima ›
+      </button>
     </div>
   }
 </div>

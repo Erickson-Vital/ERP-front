@@ -5,7 +5,9 @@
       <h2>Ordens de Produção (Chão de Fábrica)</h2>
       <p class="subtitulo">Controle lotes em fabricação, aponte etapas nos recursos e alimente o estoque ao concluir.</p>
     </div>
-    <button type="button" class="btn" (click)="abrirNovaOp()">+ Nova Ordem de Produção</button>
+    <button type="button" class="btn" title="Emitir nova Ordem de Produção manual" (click)="abrirNovaOp()">
+      <app-icone nome="mais" [tamanho]="16" dica="Nova Ordem de Produção" /> Nova Ordem de Produção
+    </button>
   </div>
 
   @if (erro) {
@@ -74,10 +76,11 @@
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-success" [disabled]="salvando" (click)="salvarNovaOp()">
+        <button type="button" class="btn btn-success" [disabled]="salvando" title="Confirmar geração da Ordem de Produção" (click)="salvarNovaOp()">
+          <app-icone nome="salvar" [tamanho]="16" dica="Gerar Ordem de Produção" />
           {{ salvando ? 'Gerando OP...' : 'Gerar Ordem de Produção' }}
         </button>
-        <button type="button" class="btn btn-secondary" (click)="painelNovaAberto = false">Cancelar</button>
+        <button type="button" class="btn btn-secondary" title="Cancelar abertura de OP" (click)="painelNovaAberto = false">Cancelar</button>
       </div>
     </div>
   }
@@ -116,7 +119,9 @@
 <div class="card">
   <div class="card-header">
     <h2>Fila de Ordens de Produção ({{ filtradas.length }})</h2>
-    <button type="button" class="btn btn-sm btn-secondary" (click)="carregar()">Atualizar</button>
+    <button type="button" class="btn btn-sm btn-secondary" title="Recarregar fila de Ordens de Produção" (click)="carregar()">
+      <app-icone nome="atualizar" [tamanho]="14" dica="Atualizar lista" /> Atualizar
+    </button>
   </div>
 
   @if (loading) {
@@ -177,20 +182,24 @@
               </td>
               <td>
                 <div class="acoes-op">
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="abrirModalOperacoes(op)">
-                    Etapas ({{ op.operacoes.length }})
+                  <button type="button" class="btn btn-sm btn-secondary" title="Visualizar e apontar horas nas etapas do roteiro" (click)="abrirModalOperacoes(op)">
+                    <app-icone nome="roteiro" [tamanho]="14" dica="Etapas e apontamento" /> Etapas ({{ op.operacoes.length }})
                   </button>
                   @if (op.status === 1) {
-                    <button type="button" class="btn btn-sm" (click)="liberar(op)">Liberar</button>
+                    <button type="button" class="btn btn-sm" title="Liberar OP para o chão de fábrica" (click)="liberar(op)">Liberar</button>
                   }
                   @if (op.status === 1 || op.status === 2) {
-                    <button type="button" class="btn btn-sm btn-warn" (click)="iniciar(op)">Iniciar</button>
+                    <button type="button" class="btn btn-sm btn-warn" title="Iniciar fabricação desta OP" (click)="iniciar(op)">Iniciar</button>
                   }
                   @if (op.status === 2 || op.status === 3) {
-                    <button type="button" class="btn btn-sm btn-success" (click)="concluir(op)">Concluir</button>
+                    <button type="button" class="btn btn-sm btn-success" title="Concluir OP e dar entrada do produto acabado no estoque" (click)="concluir(op)">
+                      <app-icone nome="check" [tamanho]="14" dica="Concluir OP" /> Concluir
+                    </button>
                   }
                   @if (op.status !== 4 && op.status !== 5) {
-                    <button type="button" class="btn btn-sm btn-danger" (click)="cancelar(op)">Cancelar</button>
+                    <button type="button" class="btn btn-sm btn-danger" title="Cancelar Ordem de Produção" (click)="cancelar(op)">
+                      <app-icone nome="bloquear" [tamanho]="14" dica="Cancelar OP" /> Cancelar
+                    </button>
                   }
                 </div>
               </td>
@@ -221,7 +230,9 @@
             {{ opSelecionada.produtoCodigo }} — {{ opSelecionada.produtoDescricao }} ({{ opSelecionada.quantidade }} {{ opSelecionada.unidadeMedidaSigla }})
           </small>
         </div>
-        <button type="button" class="btn-close" (click)="opSelecionada = null">✕</button>
+        <button type="button" class="btn-close" title="Fechar janela" (click)="opSelecionada = null">
+          <app-icone nome="fechar" [tamanho]="16" dica="Fechar" />
+        </button>
       </div>
 
       <div class="modal-body">
@@ -278,18 +289,20 @@
                           type="button"
                           class="btn btn-sm"
                           [disabled]="apontandoId === oper.id"
+                          title="Salvar horas apontadas nesta etapa"
                           (click)="salvarApontamento(oper, false)"
                         >
-                          Salvar
+                          <app-icone nome="salvar" [tamanho]="14" dica="Salvar apontamento" /> Salvar
                         </button>
                         @if (oper.status !== 3) {
                           <button
                             type="button"
                             class="btn btn-sm btn-success"
                             [disabled]="apontandoId === oper.id"
+                            title="Marcar esta etapa como concluída"
                             (click)="salvarApontamento(oper, true)"
                           >
-                            ✓ Concluir
+                            <app-icone nome="check" [tamanho]="14" dica="Concluir etapa" /> Concluir
                           </button>
                         }
                       </div>

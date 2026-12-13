@@ -1,10 +1,16 @@
 <!-- 1º CARD: FILTROS DE PESQUISA E BOTÕES DE AÇÃO -->
 <div class="card">
   <div class="card-header">
-    <h2>🔍 Filtros de Pesquisa — Roteiro</h2>
+    <h2 style="display:inline-flex;align-items:center;gap:8px">
+      <app-icone nome="filtro" [tamanho]="18" dica="Filtros de pesquisa" /> Filtros de Pesquisa — Roteiro
+    </h2>
     <div class="header-btns">
-      <button class="btn btn-secondary" (click)="irParaRecursos()">🔧 Gerenciar Recursos</button>
-      <button class="btn" (click)="novoRoteiro()">+ Adicionar Novo Roteiro</button>
+      <button class="btn btn-secondary" title="Abrir cadastro de recursos e centros de trabalho" (click)="irParaRecursos()">
+        <app-icone nome="recurso" [tamanho]="15" dica="Gerenciar recursos" /> Gerenciar Recursos
+      </button>
+      <button class="btn" title="Cadastrar novo roteiro produtivo" (click)="novoRoteiro()">
+        <app-icone nome="mais" [tamanho]="16" dica="Novo roteiro" /> Adicionar Novo Roteiro
+      </button>
     </div>
   </div>
 
@@ -39,8 +45,10 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn" (click)="aplicarFiltro()">🔍 Filtrar</button>
-    <button class="btn btn-secondary" (click)="limparFiltro()">Limpar Filtro</button>
+    <button class="btn" title="Aplicar filtros de roteiro" (click)="aplicarFiltro()">
+      <app-icone nome="busca" [tamanho]="15" dica="Filtrar roteiros" /> Filtrar
+    </button>
+    <button class="btn btn-secondary" title="Limpar filtros de pesquisa" (click)="limparFiltro()">Limpar Filtro</button>
   </div>
 </div>
 
@@ -102,15 +110,21 @@
               </span>
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-secondary" (click)="editar(r)">Editar</button>
+              <button class="btn btn-sm btn-secondary" title="Editar roteiro produtivo" (click)="editar(r)">
+                <app-icone nome="editar" [tamanho]="14" dica="Editar roteiro" /> Editar
+              </button>
               <button
                 class="btn btn-sm"
                 [ngClass]="r.ativo ? 'btn-warn' : 'btn-success'"
+                [title]="r.ativo ? 'Desativar roteiro' : 'Reativar roteiro'"
                 (click)="alternarAtivo(r)"
               >
+                <app-icone [nome]="r.ativo ? 'bloquear' : 'check'" [tamanho]="14" [dica]="r.ativo ? 'Desativar' : 'Ativar'" />
                 {{ r.ativo ? 'Desativar' : 'Ativar' }}
               </button>
-              <button class="btn btn-sm btn-danger" (click)="excluir(r)">Excluir</button>
+              <button class="btn btn-sm btn-danger" title="Excluir roteiro" (click)="excluir(r)">
+                <app-icone nome="lixeira" [tamanho]="14" dica="Excluir roteiro" /> Excluir
+              </button>
             </td>
           </tr>
         }

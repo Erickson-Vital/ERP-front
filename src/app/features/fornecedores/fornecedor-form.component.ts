@@ -4,12 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { EnderecoCliente, FornecedorCreate, OpcaoCategoria } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 export type TipoListaFornecedorOpcoes = 'categoriaFornecedor' | 'categoriaEndereco';
 
 @Component({
   selector: 'app-fornecedor-form',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './fornecedor-form.component.html',
   styleUrl: './fornecedor-form.component.css'
 })
@@ -358,11 +359,11 @@ export class FornecedorFormComponent implements OnInit {
     this.editandoTexto = '';
 
     if (tipo === 'categoriaFornecedor') {
-      this.modalTitulo = 'Categorias de Fornecedor (Tabela CategoriaFornecedores)';
+      this.modalTitulo = 'Categorias de Fornecedor';
       this.modalObjs = [...this.categoriasFornecedorObjs];
       this.modalItens = this.modalObjs.map(x => x.nome);
     } else if (tipo === 'categoriaEndereco') {
-      this.modalTitulo = 'Categorias de Endereço (Tabela CategoriaEnderecos)';
+      this.modalTitulo = 'Categorias de Endereço';
       this.modalObjs = [...this.categoriasEnderecoObjs];
       this.modalItens = this.modalObjs.map(x => x.nome);
     }

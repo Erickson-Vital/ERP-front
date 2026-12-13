@@ -1,0 +1,126 @@
+<div class="portal-page" [class.navegando]="!!acessando">
+  <!-- Barra superior minimalista com sessão ativa -->
+  <header class="portal-topbar">
+    <div class="portal-sessao-pill" [title]="'Usuário autenticado: ' + usuarioNome + ' · ' + empresaNome">
+      <span class="sessao-ponto" aria-hidden="true"></span>
+      <strong>{{ usuarioNome }}</strong>
+      <span class="sessao-sep">·</span>
+      <span><app-icone nome="empresa" [tamanho]="13" dica="Empresa ativa" /> {{ empresaNome }}</span>
+      @if (isAdmin) {
+        <span class="sessao-admin">ADMIN</span>
+      }
+    </div>
+
+    <button type="button" class="portal-btn-sair" title="Encerrar sessão e voltar ao login" (click)="sair()">
+      <app-icone nome="sair" [tamanho]="15" dica="Sair" />
+      <span>Sair</span>
+    </button>
+  </header>
+
+  <!-- Identidade centralizada da marca VÉRTICE -->
+  <section class="portal-hero">
+    <div class="portal-marca" aria-label="Marca VÉRTICE">
+      <span class="portal-logo listra" aria-hidden="true"></span>
+      <div class="portal-marca-txt">
+        <span class="portal-marca-nome">VÉRTICE</span>
+        <small>INDUSTRIAL PLATFORM</small>
+      </div>
+    </div>
+
+    <h1>Bem-vindo ao VÉRTICE</h1>
+    <p>Selecione o ambiente que deseja acessar</p>
+  </section>
+
+  <!-- Alerta informativo de permissão caso o usuário tente acessar um ambiente restrito -->
+  @if (avisoPermissao) {
+    <div class="portal-alerta" role="alert">
+      <app-icone nome="cadeado" [tamanho]="18" dica="Permissão necessária" />
+      <span>{{ avisoPermissao }}</span>
+      <button type="button" class="portal-alerta-fechar" title="Fechar mensagem" (click)="fecharAviso()">
+        <app-icone nome="fechar" [tamanho]="15" dica="Fechar" />
+      </button>
+    </div>
+  }
+
+  <!-- Três grandes Cards 3D interativos -->
+  <main class="portal-grid" aria-label="Ambientes da plataforma VÉRTICE">
+    @for (card of cards; track card.ambiente) {
+      <article
+        class="portal-card"
+        [attr.data-amb]="card.ambiente"
+        [class.ativo]="tilts[card.ambiente].ativo"
+        [class.restrito]="!temPermissao(card.ambiente)"
+        [class.carregando]="acessando === card.ambiente"
+        [class.negado]="ambienteNegado === card.ambiente"
+        [ngStyle]="estiloCard3D(card.ambiente)"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="card.titulo + ' — ' + card.descricao"
+        (mouseenter)="onCardEnter(card.ambiente)"
+        (mousemove)="onCardMove(card.ambiente, $event)"
+        (mouseleave)="onCardLeave(card.ambiente)"
+        (focus)="onCardEnter(card.ambiente)"
+        (blur)="onCardLeave(card.ambiente)"
+        (touchstart)="onCardTouch(card.ambiente)"
+        (click)="acessarAmbiente(card)"
+        (keydown.enter)="acessarAmbiente(card)"
+        (keydown.space)="$event.preventDefault(); acessarAmbiente(card)"
+      >
+        <!-- Reflexo dinâmico acompanhando o cursor -->
+        <div class="card-reflexo" aria-hidden="true"></div>
+
+        <!-- Área superior (~60% do card): Maquete 3D interativa -->
+        <div class="card-maquete-area">
+          <div class="card-chip-topo">
+            <span class="chip-tag">{{ card.tag }}</span>
+            @if (!temPermissao(card.ambiente)) {
+              <span class="chip-restrito" title="Seu perfil não possui permissão para este ambiente">
+                <app-icone nome="cadeado" [tamanho]="12" dica="Acesso restrito" /> Restrito
+              </span>
+            }
+          </div>
+
+          <app-portal-maquete
+            [tipo]="card.ambiente"
+            [ativo]="tilts[card.ambiente].ativo || acessando === card.ambiente"
+            [mx]="tilts[card.ambiente].mx"
+            [my]="tilts[card.ambiente].my"
+            [atrasoMs]="card.atraso3d"
+          />
+        </div>
+
+        <!-- Área inferior (~40% do card): Identificação, descrição e CTA -->
+        <div class="card-corpo">
+          <div class="card-titulo-linha">
+            <span class="card-icone">
+              <app-icone [nome]="card.icone" [tamanho]="19" [dica]="card.titulo" />
+            </span>
+            <h2>{{ card.titulo }}</h2>
+          </div>
+
+          <p class="card-desc">{{ card.descricao }}</p>
+
+          <ul class="card-pilulas" aria-label="Principais módulos">
+            @for (d of card.destaques; track d) {
+              <li>{{ d }}</li>
+            }
+          </ul>
+
+          <div class="card-cta-row">
+            @if (acessando === card.ambiente) {
+              <span class="card-cta carregando-cta">
+                <i class="spinner-portal" aria-hidden="true"></i>
+                <span>Iniciando {{ card.titulo }}...</span>
+              </span>
+            } @else {
+              <span class="card-cta">
+                <span>{{ card.cta }}</span>
+                <app-icone [nome]="temPermissao(card.ambiente) ? 'seta' : 'cadeado'" [tamanho]="16" [dica]="card.cta" />
+              </span>
+            }
+          </div>
+        </div>
+      </article>
+    }
+  </main>
+</div>

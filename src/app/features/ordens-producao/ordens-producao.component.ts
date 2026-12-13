@@ -5,11 +5,12 @@ import { ApiService } from '../../core/api.service';
 import { mensagemErro } from '../../core/error-util';
 import { normalizar, paginar, totalPaginas } from '../../core/paginacao';
 import { OrdemProducao, OrdemProducaoCreate, OrdemProducaoOperacao, Produto } from '../../core/models';
+import { IconeComponent } from '../../shared/icone.component';
 
 @Component({
   selector: 'app-ordens-producao',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconeComponent],
   templateUrl: './ordens-producao.component.html',
   styleUrl: './ordens-producao.component.css'
 })
