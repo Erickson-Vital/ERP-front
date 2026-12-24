@@ -9,6 +9,10 @@ const FLOCOS = 46;
 /** Segundos de animação para abrir por completo. */
 const DURACAO = 3.1;
 const INICIO_ITEM = 1.85;
+const FIM_ITEM = 2.95;
+/** Giro do item (rad/s) e ângulo em que ele aparece. */
+const GIRO = 0.55;
+const FRENTE = 0.1;
 
 const trecho = (t: number, a: number, b: number) => THREE.MathUtils.clamp((t - a) / (b - a), 0, 1);
 const suave = (x: number) => x * x * (3 - 2 * x);
@@ -26,7 +30,9 @@ export class CaixaAberta {
   readonly foco: THREE.Vector3;
   private tempo: number;
   private sentido: 1 | -1 = 1;
-  private giro = 0;
+  private giro: number;
+  /** Hélices e afins: giram sozinhas enquanto a caixa está aberta. */
+  private rotores: THREE.Object3D[] = [];
   private abasLado: { eixo: THREE.Group; s: number }[] = [];
   private abasPonta: { eixo: THREE.Group; s: number }[] = [];
   private fita: THREE.Mesh;
@@ -48,6 +54,8 @@ export class CaixaAberta {
     semAnimacao: boolean,
   ) {
     this.tempo = semAnimacao ? DURACAO : -atraso;
+    // o item termina de subir mostrando a frente para a câmera
+    this.giro = FRENTE - GIRO * (FIM_ITEM - Math.min(this.tempo, FIM_ITEM));
     this.foco = destino.clone().add(new THREE.Vector3(0, 0.3, 0));
     this.grupo.rotation.y = frente > 0 ? 0 : Math.PI;
 
@@ -95,6 +103,7 @@ export class CaixaAberta {
     this.grupo.add(etiqueta);
 
     this.item = criarItem(dados.codigo, dados.descricao, dados.cor, 0.46);
+    this.item.traverse(o => { if (o.userData['rpm']) this.rotores.push(o); });
     this.grupo.add(this.item);
 
     this.flocos = new THREE.InstancedMesh(
@@ -122,7 +131,10 @@ export class CaixaAberta {
     const antes = this.tempo;
     this.tempo = Math.min(DURACAO, this.tempo + dt * (this.sentido > 0 ? 1 : -1.9));
     if (this.sentido > 0 && antes < INICIO_ITEM && this.tempo >= INICIO_ITEM) this.soltarFlocos();
-    if (girarItem) this.giro += dt * 0.8;
+    if (girarItem) {
+      this.giro += dt * GIRO;
+      for (const r of this.rotores) r.rotation.z += dt * r.userData['rpm'];
+    }
     this.posar();
     this.moverFlocos(dt);
     return this.sentido > 0 || this.tempo > 0;
@@ -157,7 +169,7 @@ export class CaixaAberta {
     for (const a of this.abasPonta) a.eixo.rotation.x = a.s * ponta;
 
     // 4) o item sobe, cresce e fica flutuando
-    const x = trecho(t, INICIO_ITEM, 2.95), e = x > 0 ? mola(x) : 0;
+    const x = trecho(t, INICIO_ITEM, FIM_ITEM), e = x > 0 ? mola(x) : 0;
     this.item.visible = t > 1.3;
     this.item.position.y = THREE.MathUtils.lerp(-h / 2 + 0.17, h / 2 + 0.31, e) + Math.sin(this.giro * 2) * 0.012 * x;
     this.item.scale.setScalar(THREE.MathUtils.lerp(0.62, 1, Math.min(1, e)));

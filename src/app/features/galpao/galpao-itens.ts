@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {
+  chapa, exaustor, fixadores, gabineteMetal, gabinetePlastico, nobreak, patchPanel, perfil, rackServidor, switchRede,
+} from './galpao-equipamentos';
+import { Montador, bloco, cil, fosco, fundir, metal, peca } from './galpao-pecas';
 import * as TX from './galpao-texturas';
 
 /**
@@ -7,21 +10,6 @@ import * as TX from './galpao-texturas';
  * modelo 3D do produto, então a forma é escolhida pelas palavras da descrição;
  * sem correspondência, aparece uma embalagem com o código do produto.
  */
-
-type Montador = (g: THREE.Group, cor: THREE.Color) => void;
-
-const metal = (cor = 0xb4bcc4) => new THREE.MeshStandardMaterial({ color: cor, metalness: 0.9, roughness: 0.28 });
-const fosco = (cor: THREE.ColorRepresentation, roughness = 0.55) => new THREE.MeshStandardMaterial({ color: cor, roughness });
-
-function peca(g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, rot: [number, number, number] = [0, 0, 0]) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.rotation.set(...rot);
-  g.add(m);
-  return m;
-}
-const bloco = (w: number, h: number, d: number, r = 0.02) => new RoundedBoxGeometry(w, h, d, 3, r);
-const cil = (r: number, h: number, lados = 32, r2 = r) => new THREE.CylinderGeometry(r, r2, h, lados);
 
 const parafuso: Montador = (g, cor) => {
   const aco = metal();
@@ -118,7 +106,18 @@ const camiseta: Montador = (g, cor) => {
   peca(g, geo, fosco(cor, 0.9), 0, 0, -0.05);
 };
 
-const MODELOS: [RegExp, Montador][] = [
+/** O número é a inclinação (rad) das peças baixas e largas: > 0 mostra o topo, < 0 mostra a frente. */
+const MODELOS: [RegExp, Montador, number?][] = [
+  [/\bchapas?\b/, chapa, 0.4],
+  [/\b(perfil|perfis)\b/, perfil],
+  [/\bfixador(es)?\b/, fixadores],
+  [/\b(exaustor(es)?|cooler(s)?|ventilador(es)?|ventoinhas?)\b/, exaustor],
+  [/\bswitch(es)?\b/, switchRede, -0.3],
+  [/\bpatch panels?\b/, patchPanel, -0.3],
+  [/\b(nobreaks?|no-breaks?|ups)\b/, nobreak, -0.2],
+  [/\bracks?\b/, rackServidor],
+  [/\bgabinetes? (de )?plasticos?\b/, gabinetePlastico],
+  [/\bgabinetes?\b/, gabineteMetal],
   [/\b(parafusos?|porcas?|arruelas?|rebites?|buchas?|pregos?)\b/, parafuso],
   [/\b(cadeiras?|poltronas?|banquetas?|assentos?)\b/, cadeira],
   [/\b(mesas?|escrivaninhas?|bancadas?)\b/, mesa],
@@ -134,15 +133,16 @@ const MODELOS: [RegExp, Montador][] = [
 export function criarItem(codigo: string, descricao: string, corHex: string, tamanho: number): THREE.Group {
   const texto = descricao.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // vence a palavra que aparece primeiro: "Mesa com parafusos" é uma mesa
-  let montar: Montador | undefined, melhor = Infinity;
-  for (const [re, m] of MODELOS) {
+  let montar: Montador | undefined, inclinacao = 0, melhor = Infinity;
+  for (const [re, m, pose] of MODELOS) {
     const pos = texto.search(re);
-    if (pos >= 0 && pos < melhor) { melhor = pos; montar = m; }
+    if (pos >= 0 && pos < melhor) { melhor = pos; montar = m; inclinacao = pose ?? 0; }
   }
 
   const modelo = new THREE.Group();
   if (montar) {
     montar(modelo, new THREE.Color(corHex));
+    fundir(modelo);
   } else {
     const lisa = fosco(corHex, 0.45);
     const frente = new THREE.MeshStandardMaterial({ map: TX.embalagem(codigo, descricao, corHex), roughness: 0.45 });
@@ -150,6 +150,10 @@ export function criarItem(codigo: string, descricao: string, corHex: string, tam
     modelo.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.5), [lisa, lisa, lisa, lisa, frente, frente]));
   }
 
+  if (inclinacao) {
+    modelo.rotation.x = inclinacao;
+    tamanho *= 1.25;
+  }
   const caixa = new THREE.Box3().setFromObject(modelo);
   const medida = caixa.getSize(new THREE.Vector3());
   const centro = caixa.getCenter(new THREE.Vector3());
