@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -33,6 +33,8 @@ export class GalpaoComponent implements AfterViewInit, OnDestroy {
 
   selecionada: Baia | null = null;
   indiceSelecionado = -1;
+  /** Baia da caixa que está aberta na cena. */
+  caixaAberta: Baia | null = null;
   hover: { baia: Baia; x: number; y: number } | null = null;
   vista: Camera = 'geral';
   girando = true;
@@ -50,6 +52,11 @@ export class GalpaoComponent implements AfterViewInit, OnDestroy {
     }
     if (this.cena) {
       this.cena.onSelecionar = (i) => this.zone.run(() => this.selecionar(i, false));
+      this.cena.onCaixa = (i) => this.zone.run(() => {
+        this.caixaAberta = this.baias[i] ?? null;
+        this.hover = null;
+        if (this.caixaAberta) this.girando = false;
+      });
       this.cena.onHover = (i, x, y) => {
         const novo = i >= 0 ? { baia: this.baias[i], x, y } : null;
         if (novo || this.hover) this.zone.run(() => (this.hover = novo));
@@ -127,7 +134,23 @@ export class GalpaoComponent implements AfterViewInit, OnDestroy {
     if (focar) this.girando = false;
   }
 
+  abrirCaixa() {
+    const i = this.indiceSelecionado;
+    this.zone.runOutsideAngular(() => this.cena?.abrirCaixa(i));
+  }
+
+  @HostListener('document:keydown.escape')
+  fecharCaixa() {
+    if (this.caixaAberta) this.zone.runOutsideAngular(() => this.cena?.fecharCaixa());
+  }
+
+  /** Só dá para abrir caixa de posição que está no mapa e tem estoque. */
+  get podeAbrir(): boolean {
+    return !!this.cena && !!this.selecionada && this.selecionada.quantidade > 0 && this.indiceSelecionado < MAX_BAIAS;
+  }
+
   fecharDetalhe() {
+    this.fecharCaixa();
     this.selecionada = null;
     this.indiceSelecionado = -1;
     this.zone.runOutsideAngular(() => this.cena?.selecionar(null));
@@ -139,6 +162,7 @@ export class GalpaoComponent implements AfterViewInit, OnDestroy {
   }
 
   alternarGiro() {
+    this.fecharCaixa();
     this.girando = !this.girando;
     const g = this.girando;
     this.zone.runOutsideAngular(() => { if (this.cena) this.cena.girar = g; });

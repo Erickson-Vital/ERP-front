@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CaixaAberta } from './galpao-caixa';
 import * as TX from './galpao-texturas';
 
 /** Uma posição de prateleira (um produto em um armazém). */
@@ -34,6 +35,8 @@ const FILAS_Z = [3, 7.8, 12.6, 17.4];
 const PALETE = { w: 1.0, h: 0.144, d: 1.2 };
 const CARGA = { w: 0.96, h: 1.12, d: 1.16 };
 const PISO = { w: 54, d: 32 };
+/** Aproximação máxima da câmera (com uma caixa aberta ela chega mais perto). */
+const DIST_MIN = 6;
 export const MAX_BAIAS = BAIAS_POR_FILA * FILAS_Z.length;
 
 const VISTAS: Record<Camera, { pos: [number, number, number]; alvo: [number, number, number] }> = {
@@ -101,6 +104,19 @@ export class GalpaoCena {
   private inicioToque = { x: 0, y: 0 };
   private ambiente?: THREE.Texture;
 
+  // caixa aberta
+  private baias: Baia[] = [];
+  private paletes: { baia: number; x: number; y: number; z: number }[] = [];
+  private caixas?: THREE.InstancedMesh;
+  private filme?: THREE.InstancedMesh;
+  private etiquetas?: THREE.InstancedMesh;
+  private aberta?: { caixa: CaixaAberta; baia: number; restaurar: () => void };
+  private proxima?: { baia: number; instancia: number };
+  private camAntes?: { pos: THREE.Vector3; alvo: THREE.Vector3 };
+  private luzCaixa = new THREE.PointLight(0xffe2b0, 0, 4, 1.6);
+  private temSelecao = false;
+  private menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // empilhadeira
   private empilhadeira = new THREE.Group();
   private garfos = new THREE.Group();
@@ -144,6 +160,8 @@ export class GalpaoCena {
   };
 
   onSelecionar?: (indice: number) => void;
+  /** Índice da baia cuja caixa abriu, ou -1 quando fechou. */
+  onCaixa?: (indice: number) => void;
   onHover?: (indice: number, x: number, y: number) => void;
 
   constructor(private host: HTMLElement) {
@@ -170,7 +188,7 @@ export class GalpaoCena {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = Math.PI * 0.46;
-    this.controls.minDistance = 6;
+    this.controls.minDistance = DIST_MIN;
     this.controls.maxDistance = 160;
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.3;
@@ -191,7 +209,7 @@ export class GalpaoCena {
 
     this.montarAmbiente();
     this.montarEmpilhadeira();
-    this.scene.add(this.grupoEstantes, this.grupoBaias, this.selecao);
+    this.scene.add(this.grupoEstantes, this.grupoBaias, this.selecao, this.luzCaixa);
     this.montarEstantes(BAIAS_POR_FILA * 2);
     this.irPara('geral');
 
@@ -213,14 +231,18 @@ export class GalpaoCena {
 
   /** Redesenha as prateleiras com os dados do estoque. */
   definirBaias(baias: Baia[]) {
+    this.encerrarCaixa();
+    this.proxima = undefined;
     this.limpar(this.grupoBaias);
+    this.caixas = this.filme = this.etiquetas = undefined;
+    this.baias = baias;
     this.clicaveis = [];
     this.alertas = [];
     const visiveis = baias.slice(0, MAX_BAIAS);
     this.montarEstantes(visiveis.length);
 
     // posições ocupadas: cada baia tem 3 níveis x 2 paletes
-    const ocupadas: { x: number; y: number; z: number; cor: THREE.Color }[] = [];
+    const ocupadas: { baia: number; x: number; y: number; z: number; cor: THREE.Color }[] = [];
     visiveis.forEach((b, i) => {
       const { x, z } = this.centroBaia(i);
       const capacidade = b.maximo > 0 ? b.maximo : Math.max(b.minimo * 2, b.quantidade, 1);
@@ -229,7 +251,7 @@ export class GalpaoCena {
       if (b.quantidade > 0 && n === 0) n = 1;
       for (let s = 0; s < n; s++) {
         const nivel = Math.floor(s / 2), lado = s % 2;
-        ocupadas.push({ x: x + (lado ? 0.66 : -0.66), y: nivel * ALTURA_NIVEL + (nivel ? 0.02 : 0), z, cor: new THREE.Color(b.cor) });
+        ocupadas.push({ baia: i, x: x + (lado ? 0.66 : -0.66), y: nivel * ALTURA_NIVEL + (nivel ? 0.02 : 0), z, cor: new THREE.Color(b.cor) });
       }
 
       // área clicável invisível cobrindo a baia inteira (inclusive vazia)
@@ -255,19 +277,94 @@ export class GalpaoCena {
   }
 
   selecionar(indice: number | null) {
-    if (indice === null || indice < 0) { this.selecao.visible = false; return; }
+    this.temSelecao = indice !== null && indice >= 0;
+    if (indice === null || indice < 0) return;
     const { x, z } = this.centroBaia(indice);
     this.selecao.position.set(x, ALTURA_MONTANTE / 2, z);
-    this.selecao.visible = true;
+  }
+
+  /** Abre uma caixa da baia (a mais fácil de ver, se não vier uma específica). */
+  abrirCaixa(baia: number, instancia = -1) {
+    if (instancia < 0) {
+      // palete mais alto da baia, caixa de cima
+      const palete = this.paletes.map(p => p.baia).lastIndexOf(baia);
+      if (palete < 0) return;
+      instancia = palete * 8 + 2;
+    }
+    if (this.aberta) {
+      this.proxima = { baia, instancia };
+      this.aberta.caixa.fechar(this.menosMovimento);
+      return;
+    }
+    const caixas = this.caixas, filme = this.filme, etiquetas = this.etiquetas, dados = this.baias[baia];
+    if (!caixas || !filme || !etiquetas || !dados) return;
+
+    // sai sempre pelo lado da câmera, então troca a caixa de trás pela da frente
+    const palete = Math.floor(instancia / 8), pos = this.paletes[palete];
+    const frente = this.camera.position.z >= pos.z ? 1 : -1;
+    instancia = palete * 8 + ((instancia % 8) & ~1) + (frente > 0 ? 1 : 0);
+
+    // esconde a caixa original (e o filme do palete) enquanto a animada está fora
+    const guardadas = ([[caixas, instancia], [filme, palete], [etiquetas, palete]] as const).map(([malha, i]) => {
+      const m = new THREE.Matrix4();
+      malha.getMatrixAt(i, m);
+      malha.setMatrixAt(i, m.clone().setPosition(0, -200, 0));
+      malha.instanceMatrix.needsUpdate = true;
+      return { malha, i, m };
+    });
+    const restaurar = () => guardadas.forEach(({ malha, i, m }) => {
+      malha.setMatrixAt(i, m);
+      malha.instanceMatrix.needsUpdate = true;
+    });
+
+    const origem = new THREE.Vector3().setFromMatrixPosition(guardadas[0].m);
+    const destino = new THREE.Vector3(pos.x, Math.max(origem.y, 1.1), pos.z + frente * 1.5);
+    const alvo = destino.clone().add(new THREE.Vector3(0, 0.3, 0));
+    const camera = alvo.clone().add(new THREE.Vector3(0.75, 0.95, frente * 2.3));
+    const longe = this.camera.position.distanceTo(camera) > 12;
+    const caixa = new CaixaAberta(
+      dados, { w: CARGA.w / 2 - 0.012, h: CARGA.h / 2 - 0.01, d: CARGA.d / 2 - 0.012 },
+      origem, destino, frente, this.m.papelao, this.luzCaixa, longe ? 0.7 : 0.15, this.menosMovimento
+    );
+    this.scene.add(caixa.grupo);
+    this.aberta = { caixa, baia, restaurar };
+
+    this.camAntes ??= this.destinoCam ?? { pos: this.camera.position.clone(), alvo: this.controls.target.clone() };
+    this.controls.autoRotate = false;
+    this.controls.minDistance = 1.2;
+    this.destinoCam = { pos: camera, alvo };
+    this.onCaixa?.(baia);
+  }
+
+  /** Guarda o item e devolve a caixa ao palete; `voltar` leva a câmera de volta. */
+  fecharCaixa(voltar = true) {
+    this.proxima = undefined;
+    if (!this.aberta) return;
+    if (!this.aberta.caixa.fechando) this.aberta.caixa.fechar(this.menosMovimento);
+    if (voltar && this.camAntes) this.destinoCam = this.camAntes;
+    this.camAntes = undefined;
+    this.onCaixa?.(-1);
+  }
+
+  /** Tira a caixa animada da cena e põe a original de volta no palete. */
+  private encerrarCaixa() {
+    if (!this.aberta) return;
+    const { caixa, restaurar } = this.aberta;
+    this.aberta = undefined;
+    restaurar();
+    caixa.descartar();
+    this.limpar(caixa.grupo);
   }
 
   focarBaia(indice: number) {
+    this.fecharCaixa(false);
     const { x, z } = this.centroBaia(indice);
     this.destinoCam = { pos: new THREE.Vector3(x + 5, 5.5, z + 9), alvo: new THREE.Vector3(x, 2.2, z) };
     this.controls.autoRotate = false;
   }
 
   irPara(vista: Camera) {
+    this.fecharCaixa(false);
     const v = VISTAS[vista];
     this.destinoCam = { pos: new THREE.Vector3(...v.pos), alvo: new THREE.Vector3(...v.alvo) };
   }
@@ -278,6 +375,7 @@ export class GalpaoCena {
   destruir() {
     cancelAnimationFrame(this.raf);
     this.observador.disconnect();
+    this.encerrarCaixa();
     const el = this.renderer.domElement;
     el.removeEventListener('pointermove', this.aoMover);
     el.removeEventListener('click', this.aoClicar);
@@ -323,7 +421,8 @@ export class GalpaoCena {
   }
 
   /** Paletes, caixas, filme e etiquetas usando instâncias (milhares de peças leves). */
-  private montarPaletes(posicoes: { x: number; y: number; z: number; cor: THREE.Color }[]) {
+  private montarPaletes(posicoes: { baia: number; x: number; y: number; z: number; cor: THREE.Color }[]) {
+    this.paletes = posicoes;
     const n = posicoes.length;
     if (!n) return;
     const paletes = new THREE.InstancedMesh(this.g.palete, this.m.madeira, n);
@@ -358,6 +457,7 @@ export class GalpaoCena {
 
     for (const im of [paletes, caixas]) { im.castShadow = true; im.receiveShadow = true; }
     etiquetas.instanceColor!.needsUpdate = true;
+    Object.assign(this, { caixas, filme, etiquetas });
     this.grupoBaias.add(paletes, caixas, filme, etiquetas);
   }
 
@@ -655,8 +755,14 @@ export class GalpaoCena {
     const t = this.relogio.elapsedTime;
 
     // empilhadeira percorre o trajeto a ~2,2 m/s
-    this.posTrajeto = (this.posTrajeto + (dt * 2.2) / this.trajeto.getLength()) % 1;
-    const p = this.trajeto.getPointAt(this.posTrajeto);
+    // (e espera antes de entrar no trecho onde há uma caixa aberta)
+    const seguinte = (this.posTrajeto + (dt * 2.2) / this.trajeto.getLength()) % 1;
+    const atual = this.trajeto.getPointAt(this.posTrajeto);
+    let p = this.trajeto.getPointAt(seguinte);
+    const foco = this.aberta?.caixa.foco;
+    const chegando = foco && Math.hypot(p.x - foco.x, p.z - foco.z) < Math.hypot(atual.x - foco.x, atual.z - foco.z);
+    if (foco && chegando && Math.hypot(p.x - foco.x, p.z - foco.z) < 6) p = atual;
+    else this.posTrajeto = seguinte;
     const tg = this.trajeto.getTangentAt(this.posTrajeto);
     this.empilhadeira.position.copy(p);
     this.empilhadeira.rotation.y = Math.atan2(-tg.z, tg.x);
@@ -670,6 +776,19 @@ export class GalpaoCena {
     }
     const pisca = 1.2 + Math.sin(t * 6) * 1.2;
     for (const a of this.alertas) (a.material as THREE.MeshStandardMaterial).emissiveIntensity = pisca;
+
+    this.selecao.visible = this.temSelecao && !this.aberta;
+    if (this.aberta && !this.aberta.caixa.atualizar(dt, !this.menosMovimento)) {
+      this.encerrarCaixa();
+      const prox = this.proxima;
+      this.proxima = undefined;
+      if (prox) this.abrirCaixa(prox.baia, prox.instancia);
+    }
+    // depois de fechar, o limite de aproximação volta junto com a câmera
+    if (!this.camAntes && this.controls.minDistance < DIST_MIN) {
+      const dist = this.camera.position.distanceTo(this.controls.target);
+      this.controls.minDistance = Math.min(DIST_MIN, Math.max(this.controls.minDistance, dist));
+    }
 
     if (this.destinoCam) {
       this.camera.position.lerp(this.destinoCam.pos, 0.06);
@@ -697,7 +816,8 @@ export class GalpaoCena {
   }
 
   private aoMover = (ev: PointerEvent) => {
-    const i = this.pegar(ev);
+    // com uma caixa aberta, a dica de estoque só atrapalharia a visão
+    const i = this.camAntes ? -1 : this.pegar(ev);
     this.renderer.domElement.style.cursor = i >= 0 ? 'pointer' : 'grab';
     if (i !== this.hoverAtual || i >= 0) {
       this.hoverAtual = i;
@@ -714,6 +834,16 @@ export class GalpaoCena {
     // ignora o "clique" que acontece no fim de um arraste para girar
     if (Math.hypot(ev.clientX - this.inicioToque.x, ev.clientY - this.inicioToque.y) > 6) return;
     const i = this.pegar(ev);
-    if (i >= 0) this.onSelecionar?.(i);
+    // `pegar` já apontou o raio: vê se o clique caiu na caixa aberta ou em uma caixa do palete
+    if (this.aberta && this.raycaster.intersectObject(this.aberta.caixa.grupo, true).length) {
+      if (!this.aberta.caixa.fechando) this.fecharCaixa();
+      return;
+    }
+    if (i < 0) return;
+    const hit = this.caixas && this.raycaster.intersectObject(this.caixas, false)[0];
+    const naCaixa = hit?.instanceId !== undefined && this.paletes[Math.floor(hit.instanceId / 8)].baia === i;
+    if (this.camAntes && !naCaixa) return;
+    this.onSelecionar?.(i);
+    if (naCaixa) this.abrirCaixa(i, hit!.instanceId);
   };
 }
