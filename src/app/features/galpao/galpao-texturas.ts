@@ -252,3 +252,13 @@ export function embalagem(codigo: string, descricao: string, cor: string): THREE
   escrever(ctx, descricao, 64, 330, 384, 48, 3);
   return textura(c);
 }
+
+/** Painel de equipamento: fundo liso com o desenho feito por quem chama. */
+export function painel(w: number, h: number, fundo: string, desenhar: (ctx: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  const [c, ctx] = tela(w, h);
+  ctx.fillStyle = fundo;
+  ctx.fillRect(0, 0, w, h);
+  ctx.textBaseline = 'middle';
+  desenhar(ctx);
+  return textura(c);
+}
