@@ -194,3 +194,61 @@ export function lateral_bau(nome: string): THREE.CanvasTexture {
   ctx.fillRect(60, 196, 900, 18);
   return textura(c);
 }
+
+/** Interior da caixa: papelão liso com as ondas marcadas de leve. */
+export function papelao_liso(): THREE.CanvasTexture {
+  const [c, ctx] = tela(256, 256);
+  ctx.fillStyle = '#c79a69';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = 'rgba(90,55,20,0.08)';
+  for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 3, 256);
+  granular(ctx, 256, 256, 0.1, 4000);
+  return textura(c);
+}
+
+/** Escreve em até `linhas` linhas, com reticências quando não cabe. */
+function escrever(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, largura: number, alturaLinha: number, linhas: number) {
+  const palavras = texto.split(/\s+/);
+  const saida: string[] = [];
+  let atual = '';
+  for (const p of palavras) {
+    const tentativa = atual ? `${atual} ${p}` : p;
+    if (atual && ctx.measureText(tentativa).width > largura) { saida.push(atual); atual = p; } else atual = tentativa;
+  }
+  saida.push(atual);
+  if (saida.length > linhas) { saida.length = linhas; saida[linhas - 1] += '…'; }
+  saida.forEach((l, i) => ctx.fillText(l, x, y + i * alturaLinha, largura));
+}
+
+/** Etiqueta de endereçamento colada na frente da caixa aberta. */
+export function etiqueta_caixa(codigo: string, descricao: string, cor: string): THREE.CanvasTexture {
+  const [c, ctx] = tela(512, 320);
+  ctx.fillStyle = '#f8f6f0';
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.fillStyle = cor;
+  ctx.fillRect(0, 0, 512, 26);
+  ctx.fillStyle = '#16181b';
+  ctx.textBaseline = 'top';
+  ctx.font = '800 62px Archivo, Arial, sans-serif';
+  ctx.fillText(codigo, 28, 48, 456);
+  ctx.font = '500 32px Archivo, Arial, sans-serif';
+  escrever(ctx, descricao, 28, 124, 456, 38, 2);
+  for (let x = 28; x < 480; x += 5 + Math.floor(Math.random() * 6)) ctx.fillRect(x, 222, 2 + Math.floor(Math.random() * 4), 70);
+  return textura(c);
+}
+
+/** Frente da embalagem genérica (produto sem modelo próprio). */
+export function embalagem(codigo: string, descricao: string, cor: string): THREE.CanvasTexture {
+  const [c, ctx] = tela(512, 640);
+  ctx.fillStyle = cor;
+  ctx.fillRect(0, 0, 512, 640);
+  ctx.fillStyle = '#fbfaf6';
+  ctx.fillRect(36, 200, 440, 320);
+  ctx.fillStyle = '#16181b';
+  ctx.textBaseline = 'top';
+  ctx.font = '800 76px Archivo, Arial, sans-serif';
+  ctx.fillText(codigo, 64, 232, 384);
+  ctx.font = '500 40px Archivo, Arial, sans-serif';
+  escrever(ctx, descricao, 64, 330, 384, 48, 3);
+  return textura(c);
+}

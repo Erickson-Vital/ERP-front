@@ -113,6 +113,30 @@
 }
 .tooltip span { color: var(--muted); font-size: 12px; }
 
+/* Ficha do item, no lugar da dica enquanto a caixa está aberta */
+.ficha {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 14px 12px 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  animation: ficha 0.4s 0.5s ease-out both;
+}
+.ficha-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12.5px; color: var(--muted); }
+.ficha-texto strong { font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
+.ficha .btn { flex: none; }
+@keyframes ficha { from { opacity: 0; } }
+
 .controles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .grupo-botoes { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .grupo-botoes button {
@@ -150,7 +174,7 @@
 .detalhe-num div { display: flex; flex-direction: column; gap: 2px; }
 .detalhe-num .eyebrow { font-size: 10px; }
 .detalhe-num strong { font-size: 20px; font-weight: 600; }
-.detalhe-acoes { display: flex; gap: 8px; padding-top: 8px; }
+.detalhe-acoes { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
 
 /* ---------- Fila ---------- */
 .fila-topo { display: flex; justify-content: space-between; align-items: center; }
